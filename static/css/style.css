@@ -167,7 +167,6 @@ footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.85rem; border-t
 /* ---------- Models and code ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .rl-scores { min-width: 0; }
-.rl-scores .chart-card { margin-block: 12px 18px; }
 .rl-scores summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
 .rl-scores p { margin: 8px 0; color: var(--muted); font-size: .9rem; }
 .rl-scores table { width: 100%; border-spacing: 0; font-size: .88rem; font-variant-numeric: tabular-nums; }
