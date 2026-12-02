@@ -6,12 +6,12 @@
   <title>Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping</title>
   <meta name="description" content="Accordion trains one mixture-of-experts Transformer that serves five inference budgets by repeating a fixed prefix of middle layers. Depth stays selectable from pretraining through SFT and RL.">
   <meta property="og:title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
-  <meta property="og:description" content="One set of weights, five inference depths. Fixed-prefix layer looping for a 6B-A0.5B MoE pretrained on 3.6T public tokens.">
+  <meta property="og:description" content="One set of weights, five inference depths. Fixed-prefix layer looping for a 6B-A0.5B MoE pretrained on 5.0T public tokens in v1.1.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://btzyd.github.io/Accordion/">
-  <meta property="og:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png">
+  <meta property="og:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png">
+  <meta name="twitter:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
   <link rel="canonical" href="https://btzyd.github.io/Accordion/">
   <!-- Google Scholar indexing -->
   <meta name="citation_title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
@@ -51,13 +51,13 @@
     <nav class="links" aria-label="Resources">
       <a class="btn" href="https://arxiv.org/abs/2610.32492" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5zM8 12h8v1.6H8zm0 3.2h8v1.6H8zm0 3.2h5v1.6H8z"/></svg>
-        Paper</a>
+        Paper (arXiv v1)</a>
       <a class="btn" href="https://github.com/btzyd/Accordion-Loop" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
         Code</a>
-      <a class="btn" href="https://huggingface.co/collections/btzyd/accordion" target="_blank" rel="noopener">
+      <a class="btn" href="https://huggingface.co/collections/btzyd/accordion-v11-6af88615a617ddc33241ab25" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM7 14h10a5 5 0 0 1-10 0z"/></svg>
-        Models</a>
+        Models (v1.1)</a>
       <a class="btn" href="#models">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg>
         Quick start</a>
@@ -67,7 +67,7 @@
     </nav>
 
     <figure class="teaser card">
-      <a href="static/images/teaser.png" target="_blank" rel="noopener"><img src="static/images/teaser.png" width="2100" height="612"
+      <a href="static/images/teaser.png?v=f1f3ef66" target="_blank" rel="noopener"><img src="static/images/teaser.png?v=f1f3ef66" width="2000" height="429"
            alt="Five accordions labeled Low, Medium, High, XHigh and Ultra, with 24, 27, 30, 33 and 36 layer executions; more of each bellows is gold as more layers execute twice."></a>
     </figure>
   </div>
@@ -78,7 +78,17 @@
   <div class="wrap">
     <h2 id="h-abstract">Abstract</h2>
     <div class="abstract">
-      <p>Large language models serve applications with diverse inference budgets, but training and maintaining separate models for each budget incurs substantial costs. Recent Looped Transformers enable flexible inference computation through parameter reuse, but maintaining strong performance across different inference budgets remains an open challenge. We introduce Accordion, a mixture-of-experts-based model that supports five inference budgets through fixed-prefix layer looping. Each budget follows a pre-defined execution path, while the minimum budget retains the unlooped model. Joint pretraining samples one budget per micro-batch and optimizes its next-token prediction loss without additional cross-budget consistency objectives. We further preserve these inference budgets through supervised fine-tuning and reinforcement learning, where parameter-group merging and budget-matched multi-teacher on-policy distillation integrate three domain experts into one model. After 3.6T tokens of pretraining, increasing inference depth improves Accordion-6B-A0.5B's average performance across 37 tasks by 3.01 percentage points, with the middle budget capturing 89% of this gain using half as many additional layer executions. The final model surpasses each domain expert on its corresponding task-and-budget average, while achieving strong instruction-following performance across all budgets and retaining depth-dependent gains in mathematical reasoning and code generation.</p>
+      <p>Deploying a separate model per inference budget multiplies both training and serving costs. Looped Transformers enable flexible computation through parameter reuse, but maintaining performance across inference budgets remains challenging. We introduce Accordion, a mixture-of-experts model that supports five inference budgets through fixed-prefix layer looping. The minimum budget retains the unlooped model. In controlled 80B-token experiments with a 1.61B design model, the shared model stays within 0.0043 nats of equal-token specialists at every budget, recovering about two-thirds of their depth gain. Joint pretraining samples one budget per global batch and optimizes next-token prediction. We further preserve these inference budgets through supervised fine-tuning and reinforcement learning, where parameter-group merging and budget-matched multi-teacher on-policy distillation integrate four domain experts into one model. After 5.0T tokens of pretraining, additional depth raises the 37-task five-category average by 2.56 points; at the 32K endpoint the middle budget captures 87% of this gain with half as many additional layer executions. Four of its five budgets lie on the estimated quality–compute frontier against 23 public Base models with complete scores. At the largest budget, Accordion-v1.1-RL leads on 12 of 17 conversational benchmarks against the six thinking baselines with complete common-protocol results. Across these benchmarks, Accordion-v1.1-RL improves every five-budget average over SFT and retains depth-dependent gains in mathematical reasoning and code generation.</p>
+    </div>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>Quality versus estimated compute</h3>
+          <p>Four of the five budgets lie on the quality–compute frontier across 23 public Base models with complete scores. At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated forward compute per token.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/base_frontier.png?v=ce7ed71f" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=ce7ed71f" width="2000" height="1277" loading="lazy"
+             alt="Five blue points show the budgets of one Base checkpoint. A dashed staircase marks the best 37-task five-category score attainable at each estimated compute budget."></a>
+      </figure>
     </div>
   </div>
 </section>
@@ -86,11 +96,24 @@
 <section aria-labelledby="h-method">
   <div class="wrap">
     <h2 id="h-method">Method</h2>
-    <p class="lede">Accordion adjusts inference depth by repeating a fixed prefix of its middle layers in place, preserving the original layer order.</p>
-    <figure class="card">
-      <a href="static/images/method.png" target="_blank" rel="noopener"><img src="static/images/method.png" width="2100" height="1694" loading="lazy"
-           alt="Top: a table of five budgets, Low to Ultra, showing which of layers 7 to 18 run twice and the resulting 24 to 36 executions. Bottom left: layer 12 run twice with shared weights, where gates scale the second pass. Bottom right: training samples one budget per micro-batch; inference chooses one budget per request."></a>
-    </figure>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>Execution structures for depth reuse</h3>
+          <p>Huginn repeats a shared core, Ouro repeats the full stack, and Loopie repeats each layer in place. Accordion repeats a prefix of its middle layers. Dashed loops show which layers join that prefix as the budget grows.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/execution_structures.png?v=caf13791" target="_blank" rel="noopener"><img src="static/images/execution_structures.png?v=caf13791" width="2000" height="938" loading="lazy"
+             alt="Four stacks run from bottom to top. Gold marks repeated layers and blue marks layers executed once. In Accordion, the prelude and coda execute once at every budget."></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>Fixed budget paths with gated layer looping</h3>
+          <p>Each budget repeats the first <i>k</i> layers of the middle window (layers 7–18). Training samples one budget per global batch. At inference, the user chooses one budget for the entire request.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/method.png?v=544ccb35" target="_blank" rel="noopener"><img src="static/images/method.png?v=544ccb35" width="2000" height="1667" loading="lazy"
+           alt="Five paths run 24 to 36 layer executions. Layer 12 illustrates how both passes share weights and gates scale the second pass. All workers use the same budget at each training step, and all tokens in a request use the chosen inference path."></a>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -101,17 +124,17 @@
       <figure class="result">
         <figcaption>
           <h3>Layer selection</h3>
-          <p>The fixed prefix yields the lowest validation loss across all looped budgets.</p>
+          <p>Among eight layer-selection strategies, repeating a prefix of layers 7–18 gives the lowest observed validation loss at all four looped budgets.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/layer_selection.png" target="_blank" rel="noopener"><img src="static/images/layer_selection.png" width="1392" height="405" loading="lazy"
+        <a class="chart-card" href="static/images/layer_selection.png?v=2d1f5fb5" target="_blank" rel="noopener"><img src="static/images/layer_selection.png?v=2d1f5fb5" width="2000" height="583" loading="lazy"
              alt="Bar chart of validation loss for eight layer-selection strategies at k = 0, 3, 6, 9 and 12. The fixed prefix over layers 7 to 18 has the lowest loss at every looped budget."></a>
       </figure>
       <figure class="result">
         <figcaption>
           <h3>Comparison with specialists</h3>
-          <p>Accordion closely matches budget-specific specialists.</p>
+          <p>In the 80B-token design study, the shared 1.61B model stays within 0.0043 nats of an equal-token specialist at each budget.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/specialists.png" target="_blank" rel="noopener"><img src="static/images/specialists.png" width="1344" height="490" loading="lazy"
+        <a class="chart-card" href="static/images/specialists.png?v=3f52b016" target="_blank" rel="noopener"><img src="static/images/specialists.png?v=3f52b016" width="2000" height="792" loading="lazy"
              alt="Validation loss versus loop budget. With equal training tokens, Accordion stays close to budget-specific specialists and below two alternative training schemes; a second panel compares at equal training FLOPs."></a>
       </figure>
     </div>
@@ -125,26 +148,34 @@
       <figure class="result">
         <figcaption>
           <h3>Comparison with public models</h3>
-          <p>Additional inference depth improves Accordion-Base performance across most evaluated tasks.</p>
+          <p>At the 32K endpoint, increasing the budget from <i>k</i> = 0 to 12 improves 34 of 37 tasks. The five-category average rises from 54.89 to 57.45, with the largest gain in code.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/base_comparison.png?v=2a253f34" target="_blank" rel="noopener"><img src="static/images/base_comparison.png?v=2a253f34" width="1430" height="1058" loading="lazy"
-             alt="Six bar-chart panels, Overall plus five capability categories, comparing Accordion-Base-8K at five budgets with Qwen3-0.6B, Qwen3-1.7B, OLMoE-1B-7B-0125 and Ouro-1.4B. Additional depth improves all five category averages."></a>
+        <a class="chart-card" href="static/images/base_comparison.png?v=ada99113" target="_blank" rel="noopener"><img src="static/images/base_comparison.png?v=ada99113" width="2000" height="1569" loading="lazy"
+             alt="Six panels compare the five budgets of Accordion-v1.1-Base with eight public Base checkpoints on the overall score and five categories. From the lowest to highest budget, all five category scores rise."></a>
       </figure>
       <figure class="result">
         <figcaption>
           <h3>Quality versus inference cost</h3>
-          <p>The middle budget captures most of the quality gains with a moderate increase in decoding latency.</p>
+          <p>The middle budget retains 87% of the Base score gain. Across six H800 workloads measured with the RL checkpoint, time per output token increases by 21–24% at <i>k</i> = 6 and 39–50% at <i>k</i> = 12, relative to <i>k</i> = 0.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/quality_latency.png?v=b5a7b29c" target="_blank" rel="noopener"><img src="static/images/quality_latency.png?v=b5a7b29c" width="1430" height="517" loading="lazy"
-             alt="Four panels pairing Accordion-Base-8K quality with separately measured Accordion-RL runtime: quality versus time per output token, time to first token, decode throughput and peak memory across loop budgets for 8K, 16K and 32K prompts at batch sizes 1 and 8."></a>
+        <a class="chart-card" href="static/images/quality_latency.png?v=c55ed49b" target="_blank" rel="noopener"><img src="static/images/quality_latency.png?v=c55ed49b" width="2000" height="677" loading="lazy"
+             alt="Four panels pairing Accordion-v1.1-Base quality with separately measured Accordion-v1.1-RL runtime: quality versus time per output token, time to first token, decode throughput and peak memory across loop budgets for 8K, 16K and 32K prompts at batch sizes 1 and 8."></a>
       </figure>
       <figure class="result">
         <figcaption>
           <h3>Long-context performance</h3>
-          <p>Additional inference depth delivers larger gains on RULER as context length increases.</p>
+          <p>Across 13 RULER tasks, increasing the budget from <i>k</i> = 0 to 12 adds 2.35 points at 4K, 6.43 at 16K and 4.93 at 32K. The middle budget scores highest at 32K.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/long_context.png" target="_blank" rel="noopener"><img src="static/images/long_context.png" width="1276" height="443" loading="lazy"
-             alt="RULER scores across loop budgets at 4K, 8K, 16K and 32K context lengths; gains from added depth grow with context length."></a>
+        <a class="chart-card" href="static/images/long_context.png?v=b8e0bfa2" target="_blank" rel="noopener"><img src="static/images/long_context.png?v=b8e0bfa2" width="2000" height="746" loading="lazy"
+             alt="RULER scores at four context lengths and paired gains over the unlooped budget with 95% intervals. All four looped budgets improve the mean score at each length."></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>How the second pass uses shared weights</h3>
+          <p>On 1,800 held-out documents, layers 9 and 11 retain on average just 1.40 and 1.54 of their eight routed experts on the second pass. Changing the layer input accounts for most of this switch.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/expert_routing.png?v=82c611d2" target="_blank" rel="noopener"><img src="static/images/expert_routing.png?v=82c611d2" width="2000" height="680" loading="lazy"
+             alt="Three panels compare expert overlap across passes, show its distribution by layer, and measure the loss increase when the first-pass expert choices are held fixed."></a>
       </figure>
     </div>
   </div>
@@ -154,22 +185,52 @@
   <div class="wrap">
     <h2 id="h-post">Post-training results</h2>
     <div class="stack">
+      <div class="result">
+        <h3>SFT and public thinking models</h3>
+        <p>At <i>k</i> = 12, Accordion-v1.1-Instruct scores 69.79 on AIME 2024 and 60.63 on AIME 2025, ahead of five of the six thinking references on both tests. LFM3-1.7B leads with 76.25 and 68.96. On GSM8K, Accordion scores 93.48 and LFM3 scores 93.25.</p>
+      </div>
       <figure class="result">
         <figcaption>
-          <h3>Comparison with public models</h3>
-          <p>Accordion-RL outperforms the evaluated public models on instruction following.</p>
+          <h3>RL and public thinking models</h3>
+          <p>Accordion-v1.1-RL leads all seven thinking baselines in the full comparison on IFEval and IFBench at every budget. Against the six thinking baselines with complete common-protocol results, it leads on 12 of 17 benchmarks at <i>k</i> = 12. With the ten instruction-mode configurations included, it leads on eight.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/post_comparison.png" target="_blank" rel="noopener"><img src="static/images/post_comparison.png" width="2090" height="1668" loading="lazy"
-             alt="Eight bar-chart panels comparing Accordion-RL at five budgets with Qwen3-0.6B, Qwen3-1.7B, OLMoE-1B-7B-0125-SFT and Ouro-1.4B-Thinking on IFEval, MMLU-Redux, GSM8K, MATH500, AIME 2024, AIME 2025, HumanEval+ and MBPP+. Accordion-RL scores 87.99 to 89.83 on IFEval versus at most 71.35 for the references."></a>
+        <a class="chart-card" href="static/images/post_comparison.png?v=b53698c1" target="_blank" rel="noopener"><img src="static/images/post_comparison.png?v=b53698c1" width="2000" height="1456" loading="lazy"
+             alt="Ten benchmarks compare five Accordion RL budgets with six public thinking models, including Qwen3-1.7B and Loopie 6B. IFEval rises from 89.1 to 91.7 across budgets, while IFBench peaks at 58.0 at the middle budget."></a>
       </figure>
-      <figure class="result">
-        <figcaption>
-          <h3>Depth scaling after RL</h3>
-          <p>Additional depth continues to improve mathematical reasoning and code generation after RL.</p>
-        </figcaption>
-        <a class="chart-card" href="static/images/rl_budget.png" target="_blank" rel="noopener"><img src="static/images/rl_budget.png" width="1430" height="648" loading="lazy"
-             alt="Ten line charts of score versus loop budget for Accordion-RL and Accordion-Instruct on instruction-following, knowledge, mathematics and code benchmarks."></a>
-      </figure>
+      <details class="rl-scores">
+        <summary>View seven more benchmarks and the full results table</summary>
+        <a class="chart-card" href="static/images/post_extended.png?v=bb57373d" target="_blank" rel="noopener"><img src="static/images/post_extended.png?v=bb57373d" width="2000" height="1456" loading="lazy" alt="Accordion and public thinking models on MMLU-Pro, GPQA Diamond, BBH, MuSR, CRUXEval input and output prediction, and DROP. Exact scores follow in the table."></a>
+        <p id="rl-table-note">Scores are percentages.</p>
+        <div class="table-wrap" role="region" aria-label="Scrollable RL scores" tabindex="0">
+          <table aria-label="RL benchmark scores" aria-describedby="rl-table-note">
+            <thead><tr><th scope="col">Model</th><th scope="col">IFEval</th><th scope="col">IFBench</th><th scope="col">MMLU-Redux</th><th scope="col">GSM8K</th><th scope="col">MATH500</th><th scope="col">AIME 2024</th><th scope="col">AIME 2025</th><th scope="col">HumanEval+</th><th scope="col">MBPP+</th><th scope="col">LiveCodeBench</th><th scope="col">MMLU-Pro</th><th scope="col">GPQA Diamond</th><th scope="col">BBH</th><th scope="col">MuSR</th><th scope="col">CRUXEval-I</th><th scope="col">CRUXEval-O</th><th scope="col">DROP (F1)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 0)</th><td>89.09</td><td>52.00</td><td>79.38</td><td>92.95</td><td>92.60</td><td>66.25</td><td>56.88</td><td>87.80</td><td>74.87</td><td>46.04</td><td>59.96</td><td>46.53</td><td>76.49</td><td>56.75</td><td>74.50</td><td>79.38</td><td>71.44</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 3)</th><td>90.57</td><td>56.67</td><td>80.71</td><td>93.33</td><td>92.80</td><td>69.38</td><td>63.54</td><td>87.80</td><td>77.78</td><td>49.56</td><td>62.06</td><td>52.90</td><td>78.79</td><td>59.52</td><td>76.25</td><td>83.50</td><td>73.96</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 6)</th><td>90.76</td><td>58.00</td><td>81.91</td><td>93.48</td><td>94.00</td><td>73.33</td><td>66.46</td><td>92.07</td><td>76.98</td><td>55.95</td><td>63.76</td><td>52.34</td><td>80.68</td><td>59.79</td><td>72.63</td><td>84.50</td><td>74.04</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 9)</th><td>91.13</td><td>56.67</td><td>82.12</td><td>93.40</td><td>94.80</td><td>73.54</td><td>67.50</td><td>90.24</td><td>77.51</td><td>56.17</td><td>64.01</td><td>53.91</td><td>80.80</td><td>61.24</td><td>75.75</td><td>85.75</td><td>74.76</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 12)</th><td>91.68</td><td>56.33</td><td>81.71</td><td>93.86</td><td>94.40</td><td>75.63</td><td>69.79</td><td>92.68</td><td>78.04</td><td>52.86</td><td>64.16</td><td>52.40</td><td>80.88</td><td>61.64</td><td>72.75</td><td>85.38</td><td>75.38</td></tr>
+            <tr><th scope="row">Loopie-6B-A0.6B-preview</th><td>79.48</td><td>37.67</td><td>81.35</td><td>93.63</td><td>93.80</td><td>80.42</td><td>70.83</td><td>79.88</td><td>84.66</td><td>28.41</td><td>58.98</td><td>39.02</td><td>74.52</td><td>42.46</td><td>45.00</td><td>69.25</td><td>67.43</td></tr>
+            <tr><th scope="row">Qwen3 0.6B (thinking)</th><td>62.85</td><td>19.67</td><td>57.69</td><td>79.45</td><td>72.80</td><td>12.08</td><td>16.25</td><td>46.34</td><td>43.65</td><td>15.42</td><td>36.55</td><td>24.37</td><td>52.00</td><td>47.75</td><td>34.75</td><td>42.88</td><td>41.75</td></tr>
+            <tr><th scope="row">Qwen3 1.7B (thinking)</th><td>71.35</td><td>22.67</td><td>74.90</td><td>90.14</td><td>89.20</td><td>44.58</td><td>34.58</td><td>79.88</td><td>70.90</td><td>32.16</td><td>54.69</td><td>38.64</td><td>71.08</td><td>56.88</td><td>78.38</td><td>77.13</td><td>49.07</td></tr>
+            <tr><th scope="row">Ouro 1.4B (thinking)</th><td>48.24</td><td>16.00</td><td>77.62</td><td>92.42</td><td>91.20</td><td>52.08</td><td>41.25</td><td>85.98</td><td>75.40</td><td>42.95</td><td>59.23</td><td>37.44</td><td>69.93</td><td>58.60</td><td>61.88</td><td>77.63</td><td>57.32</td></tr>
+            <tr><th scope="row">Ministral 3 3B (reasoning)</th><td>63.77</td><td>22.33</td><td>72.87</td><td>90.60</td><td>75.00</td><td>33.96</td><td>31.46</td><td>84.15</td><td>67.72</td><td>39.87</td><td>46.53</td><td>27.97</td><td>65.89</td><td>58.86</td><td>78.75</td><td>78.88</td><td>57.06</td></tr>
+            <tr><th scope="row">SmolLM3 3B (thinking)</th><td>62.29</td><td>15.00</td><td>74.88</td><td>92.27</td><td>89.20</td><td>44.58</td><td>36.46</td><td>81.71</td><td>70.37</td><td>31.28</td><td>53.34</td><td>41.54</td><td>68.94</td><td>50.53</td><td>54.50</td><td>70.63</td><td>49.51</td></tr>
+            <tr><th scope="row">LFM3 1.7B (thinking)</th><td>86.32</td><td>48.33</td><td>80.66</td><td>93.25</td><td>94.20</td><td>76.25</td><td>68.96</td><td>91.46</td><td>79.37</td><td>50.00</td><td>62.30</td><td>63.76</td><td>78.90</td><td>60.32</td><td>93.25</td><td>91.50</td><td>73.23</td></tr>
+            <tr><th scope="row">Qwen3 0.6B (non-thinking)</th><td>54.71</td><td>18.00</td><td>49.62</td><td>58.83</td><td>49.80</td><td>1.88</td><td>3.33</td><td>31.71</td><td>22.49</td><td>8.37</td><td>26.37</td><td>24.12</td><td>34.50</td><td>42.86</td><td>43.13</td><td>35.38</td><td>15.41</td></tr>
+            <tr><th scope="row">Qwen3 1.7B (non-thinking)</th><td>68.58</td><td>18.33</td><td>67.80</td><td>81.20</td><td>74.80</td><td>13.33</td><td>8.75</td><td>59.76</td><td>56.61</td><td>13.88</td><td>45.23</td><td>30.43</td><td>57.21</td><td>51.59</td><td>61.13</td><td>59.75</td><td>29.12</td></tr>
+            <tr><th scope="row">SmolLM3 3B (non-thinking)</th><td>68.95</td><td>16.67</td><td>68.41</td><td>84.46</td><td>73.80</td><td>7.92</td><td>11.67</td><td>62.20</td><td>61.90</td><td>15.42</td><td>45.06</td><td>31.38</td><td>52.80</td><td>48.68</td><td>50.63</td><td>56.13</td><td>39.48</td></tr>
+            <tr><th scope="row">LFM3 1.7B (non-thinking)</th><td>79.67</td><td>29.00</td><td>78.33</td><td>92.34</td><td>94.60</td><td>78.96</td><td>70.63</td><td>78.05</td><td>69.58</td><td>44.71</td><td>63.31</td><td>64.71</td><td>79.00</td><td>62.17</td><td>92.38</td><td>91.88</td><td>78.01</td></tr>
+            <tr><th scope="row">OLMoE SFT</th><td>55.64</td><td>16.67</td><td>49.83</td><td>35.86</td><td>13.60</td><td>0.21</td><td>0.21</td><td>33.54</td><td>33.60</td><td>1.76</td><td>15.92</td><td>19.57</td><td>18.71</td><td>42.06</td><td>13.63</td><td>16.75</td><td>17.88</td></tr>
+            <tr><th scope="row">Granite-H Tiny</th><td>73.94</td><td>16.00</td><td>70.58</td><td>85.29</td><td>67.20</td><td>4.17</td><td>6.04</td><td>71.95</td><td>68.25</td><td>18.72</td><td>42.99</td><td>30.81</td><td>55.68</td><td>53.04</td><td>57.50</td><td>63.75</td><td>36.39</td></tr>
+            <tr><th scope="row">Ministral 3 3B (instruct)</th><td>46.58</td><td>19.33</td><td>73.43</td><td>81.58</td><td>62.00</td><td>10.21</td><td>12.08</td><td>51.22</td><td>52.12</td><td>12.78</td><td>50.37</td><td>36.43</td><td>57.64</td><td>52.25</td><td>38.75</td><td>50.50</td><td>46.82</td></tr>
+            <tr><th scope="row">Granite 4 1B</th><td>74.31</td><td>19.33</td><td>58.57</td><td>71.57</td><td>48.60</td><td>2.92</td><td>1.46</td><td>57.32</td><td>63.23</td><td>4.85</td><td>32.71</td><td>26.83</td><td>48.52</td><td>47.35</td><td>48.88</td><td>50.00</td><td>56.98</td></tr>
+            <tr><th scope="row">Kanana 1.5 2.1B (instruct)</th><td>61.18</td><td>23.33</td><td>58.89</td><td>81.35</td><td>59.60</td><td>5.21</td><td>5.63</td><td>60.98</td><td>65.08</td><td>14.10</td><td>29.31</td><td>22.85</td><td>43.93</td><td>44.58</td><td>45.63</td><td>43.00</td><td>39.50</td></tr>
+            <tr><th scope="row">Nemotron-H 4B (instruct)</th><td>68.76</td><td>22.67</td><td>71.73</td><td>91.81</td><td>78.60</td><td>9.79</td><td>9.58</td><td>68.90</td><td>69.31</td><td>17.40</td><td>43.71</td><td>33.40</td><td>53.28</td><td>50.00</td><td>48.00</td><td>61.13</td><td>37.96</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </div>
 </section>
@@ -177,21 +238,20 @@
 <section aria-labelledby="h-models" id="models">
   <div class="wrap">
     <h2 id="h-models">Models and code</h2>
-    <p class="lede">All four checkpoints keep the five budgets. Inference and evaluation code, including a vLLM plugin, is in <a href="https://github.com/btzyd/Accordion-Loop">Accordion-Loop</a>.</p>
+    <p class="lede">All three v1.1 checkpoints support the same five inference budgets and a 32K context window. Inference and evaluation code, including a vLLM plugin, is in <a href="https://github.com/btzyd/Accordion-Loop">Accordion-Loop</a>.</p>
     <div class="table-wrap">
       <table class="models">
         <thead><tr><th scope="col">Model</th><th scope="col">Stage</th><th scope="col">Context</th></tr></thead>
         <tbody>
-          <tr><td><a href="https://huggingface.co/btzyd/Accordion-6B-A0.5B-Base-8K">Accordion-6B-A0.5B-Base-8K</a></td><td>Pretraining, mid-training and annealing, 3.6T tokens</td><td>8K</td></tr>
-          <tr><td><a href="https://huggingface.co/btzyd/Accordion-6B-A0.5B-Base-32K">Accordion-6B-A0.5B-Base-32K</a></td><td>Base-8K + 50B tokens of long-context training</td><td>32K</td></tr>
-          <tr><td><a href="https://huggingface.co/btzyd/Accordion-6B-A0.5B-SFT">Accordion-6B-A0.5B-SFT</a></td><td>Base-32K + supervised fine-tuning</td><td>32K</td></tr>
-          <tr><td><a href="https://huggingface.co/btzyd/Accordion-6B-A0.5B-RL">Accordion-6B-A0.5B-RL</a></td><td>SFT + domain RL, expert merging and multi-teacher distillation</td><td>32K</td></tr>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-Base">Accordion-v1.1-Base</a></td><td>5.0T tokens across pretraining, mid-training, annealing and context extension</td><td>32K</td></tr>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-Instruct">Accordion-v1.1-Instruct</a></td><td>Base + supervised fine-tuning on reasoning traces</td><td>32K</td></tr>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-RL">Accordion-v1.1-RL</a></td><td>Instruct + four RL experts, parameter merging and multi-teacher distillation</td><td>32K</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="snippet-label">Serve one budget with vLLM (<span class="math">LOOPMOE_K</span> = 0, 3, 6, 9 or 12):</p>
+    <p class="snippet-label">Serve the v1.1 RL checkpoint at one budget with vLLM (<span class="math">LOOPMOE_K</span> = 0, 3, 6, 9 or 12):</p>
 <pre class="snippet"><code>pip install vllm==0.24.0 "git+https://github.com/btzyd/Accordion-Loop#subdirectory=vllm_plugin"
-LOOPMOE_K=12 vllm serve btzyd/Accordion-6B-A0.5B-RL --trust-remote-code --dtype bfloat16 --max-model-len 32768</code></pre>
+LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bfloat16 --max-model-len 32768</code></pre>
   </div>
 </section>
 

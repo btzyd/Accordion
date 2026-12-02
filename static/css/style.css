@@ -166,6 +166,15 @@ footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.85rem; border-t
 
 /* ---------- Models and code ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.rl-scores { min-width: 0; }
+.rl-scores .chart-card { margin-block: 12px 18px; }
+.rl-scores summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
+.rl-scores p { margin: 8px 0; color: var(--muted); font-size: .9rem; }
+.rl-scores table { width: 100%; border-spacing: 0; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.rl-scores th, .rl-scores td { padding: 6px 10px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--line); }
+.rl-scores thead th { background: var(--bg-alt); }
+.rl-scores tr > th:first-child { position: sticky; left: 0; text-align: left; background: var(--bg); border-right: 1px solid var(--line); }
+.rl-scores tbody tr:last-child > * { border-bottom: 0; }
 table.models { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.models th, table.models td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.models th { background: var(--bg-alt); font-weight: 600; color: var(--ink); }
