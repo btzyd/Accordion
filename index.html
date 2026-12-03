@@ -86,7 +86,7 @@
           <h3>Quality versus estimated compute</h3>
           <p>Four of the five budgets lie on the quality–compute frontier across 23 public Base models with complete scores. At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated forward compute per token.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/base_frontier.png?v=63d1f7b4" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=63d1f7b4" width="2000" height="1277" loading="lazy"
+        <a class="chart-card" href="static/images/base_frontier.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=20261203b" width="2000" height="1277" loading="lazy"
              alt="Five blue points show the budgets of one Base checkpoint. A dashed staircase marks the best 37-task five-category score attainable at each estimated compute budget."></a>
       </figure>
     </div>
@@ -102,7 +102,7 @@
           <h3>Execution structures for depth reuse</h3>
           <p>Huginn repeats a shared core, Ouro repeats the full stack, and Loopie repeats each layer in place. Accordion repeats a prefix of its middle layers. Dashed loops show which layers join that prefix as the budget grows.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/execution_structures.png?v=caf13791" target="_blank" rel="noopener"><img src="static/images/execution_structures.png?v=caf13791" width="2000" height="938" loading="lazy"
+        <a class="chart-card" href="static/images/execution_structures.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/execution_structures.png?v=20261203b" width="2000" height="938" loading="lazy"
              alt="Four stacks run from bottom to top. Gold marks repeated layers and blue marks layers executed once. In Accordion, the prelude and coda execute once at every budget."></a>
       </figure>
       <figure class="result">
@@ -112,6 +112,14 @@
         </figcaption>
         <a class="chart-card" href="static/images/method.png?v=544ccb35" target="_blank" rel="noopener"><img src="static/images/method.png?v=544ccb35" width="2000" height="1667" loading="lazy"
            alt="Five paths run 24 to 36 layer executions. Layer 12 illustrates how both passes share weights and gates scale the second pass. All workers use the same budget at each training step, and all tokens in a request use the chosen inference path."></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>End-to-end training pipeline</h3>
+          <p>All five inference budgets are preserved across 5.0T tokens of pretraining (3.0T general pretraining, 1.8T mid-training and annealing at 8K, and 200B context extension to 32K), 297.5B unique tokens of supervised fine-tuning, and multi-domain reinforcement learning consolidated via parameter-group merging and budget-matched multi-teacher on-policy distillation (MOPD).</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/training_pipeline.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/training_pipeline.png?v=20261203b" width="2000" height="692" loading="lazy"
+             alt="Five-stage training pipeline: General Pretraining (3.0T tokens, 8K), Mid-Training (Mid 1 600B, Mid 2 600B, Annealing 600B at 8K), Context Extension (200B tokens to 32K producing Accordion-Base), Supervised Fine-Tuning (297.5B unique tokens at 32K producing Accordion-Instruct), and Reinforcement Learning (four domain experts merged and distilled via MOPD producing Accordion-RL)."></a>
       </figure>
     </div>
   </div>
@@ -166,7 +174,7 @@
           <h3>Long-context performance</h3>
           <p>Across 13 RULER tasks, increasing the budget from <i>k</i> = 0 to 12 adds 2.35 points at 4K, 6.43 at 16K and 4.93 at 32K. The middle budget scores highest at 32K.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/long_context.png?v=b8e0bfa2" target="_blank" rel="noopener"><img src="static/images/long_context.png?v=b8e0bfa2" width="2000" height="746" loading="lazy"
+        <a class="chart-card" href="static/images/long_context.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/long_context.png?v=20261203b" width="2000" height="692" loading="lazy"
              alt="RULER scores at four context lengths and paired gains over the unlooped budget with 95% intervals. All four looped budgets improve the mean score at each length."></a>
       </figure>
       <figure class="result">
