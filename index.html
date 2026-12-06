@@ -253,14 +253,14 @@
     <div class="stack">
       <div class="result">
         <h3>SFT and public instruction and thinking models</h3>
-        <p>At <i>k</i> = 12, Accordion-v1.1-Instruct leads all six pure instruction/SFT baselines on every one of the 17 conversational benchmarks. Against the seven public thinking baselines, it scores 69.79 on AIME 2024, 60.63 on AIME 2025 and 49.56 on LiveCodeBench—ahead of six of the seven thinking models on all three tests (including Loopie at 62.92, 49.38 and 28.41), behind only LFM3-1.7B (76.25, 68.96 and 50.00). On GSM8K, it reaches 93.48 at <i>k</i> = 12 (93.78 at <i>k</i> = 9), ahead of LFM3-1.7B (93.25) and trailing only Loopie (93.93).</p>
+        <p>At <i>k</i> = 12, Accordion-v1.1-Instruct leads all six pure instruction/SFT baselines on every one of the 17 conversational benchmarks. Against the seven public thinking baselines, it scores 69.79 on AIME 2024, 60.63 on AIME 2025 and 49.56 on LiveCodeBench—ahead of six of the seven thinking models on all three tests (including Loopie at 62.71, 47.50 and 27.09), behind only LFM3-1.7B (76.25, 68.96 and 50.00). On GSM8K, it reaches 93.48 at <i>k</i> = 12 (93.78 at <i>k</i> = 9), ahead of LFM3-1.7B (93.25) and trailing only Loopie (93.93).</p>
       </div>
       <figure class="result">
         <figcaption>
           <h3>RL and public thinking models</h3>
           <p>Accordion-v1.1-RL leads all seven public thinking baselines on IFEval and IFBench at every budget and on 10 of 17 benchmarks at <i>k</i> = 12 (11 across budgets, including MMLU-Redux at <i>k</i> = 9). Against Loopie-6B-A0.6B-preview directly, it leads on 15 of 17 benchmarks at both <i>k</i> = 0 and <i>k</i> = 12 (16 across budgets). Across all 17 public configurations, the largest budget leads on six benchmarks and the best Accordion budget leads on eight. The chart shows the ten primary benchmarks and the five additional benchmarks with the largest mean RL gains over SFT across budgets.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/post_comparison.png?v=641cf020" target="_blank" rel="noopener"><img src="static/images/post_comparison.png?v=641cf020" width="2000" height="1853" loading="lazy"
+        <a class="chart-card" href="static/images/post_comparison.png?v=bbe741d0" target="_blank" rel="noopener"><img src="static/images/post_comparison.png?v=bbe741d0" width="2026" height="1879" loading="lazy"
              alt="Fifteen benchmark panels in three rows of five compare the five Accordion RL budgets in blue with six public thinking models in gray, including Qwen3-1.7B and Loopie 6B. Each panel has its own score axis."></a>
       </figure>
       <details class="rl-scores">
@@ -283,7 +283,7 @@
             <tr><th scope="row">Accordion-v1.1-Instruct (k = 9)</th><td>75.60</td><td>30.00</td><td>79.32</td><td>93.78</td><td>92.40</td><td>68.75</td><td>64.38</td><td>85.37</td><td>74.07</td><td>46.92</td><td>58.56</td><td>47.85</td><td>75.98</td><td>53.04</td><td>67.88</td><td>78.88</td><td>68.85</td></tr>
             <tr><th scope="row">Accordion-v1.1-Instruct (k = 12)</th><td>76.16</td><td>32.00</td><td>79.21</td><td>93.48</td><td>92.00</td><td>69.79</td><td>60.63</td><td>90.24</td><td>75.93</td><td>49.56</td><td>58.05</td><td>50.63</td><td>76.39</td><td>55.03</td><td>68.50</td><td>79.50</td><td>69.51</td></tr>
             <tr class="group-row"><th colspan="18">Public thinking baselines (common protocol)</th></tr>
-            <tr><th scope="row">Loopie-6B-A0.6B-preview</th><td>79.48</td><td>37.67</td><td>81.74</td><td>93.93</td><td>90.60</td><td>62.92</td><td>49.38</td><td>70.73</td><td>67.46</td><td>28.41</td><td>58.98</td><td>39.02</td><td>74.52</td><td>42.46</td><td>45.00</td><td>69.25</td><td>67.43</td></tr>
+            <tr><th scope="row">Loopie-6B-A0.6B-preview</th><td>79.48</td><td>37.67</td><td>81.74</td><td>93.93</td><td>90.00</td><td>62.71</td><td>47.50</td><td>67.07</td><td>69.58</td><td>27.09</td><td>58.98</td><td>40.03</td><td>74.52</td><td>45.50</td><td>48.38</td><td>68.38</td><td>67.43</td></tr>
             <tr><th scope="row">Qwen3 0.6B (thinking)</th><td>62.85</td><td>19.67</td><td>57.69</td><td>79.45</td><td>72.80</td><td>12.08</td><td>16.25</td><td>46.34</td><td>43.65</td><td>15.42</td><td>36.55</td><td>24.37</td><td>52.00</td><td>47.75</td><td>34.75</td><td>42.88</td><td>41.75</td></tr>
             <tr><th scope="row">Qwen3 1.7B (thinking)</th><td>71.35</td><td>22.67</td><td>74.90</td><td>90.14</td><td>89.20</td><td>44.58</td><td>34.58</td><td>79.88</td><td>70.90</td><td>32.16</td><td>54.69</td><td>38.64</td><td>71.08</td><td>56.88</td><td>78.38</td><td>77.13</td><td>49.07</td></tr>
             <tr><th scope="row">Ouro 1.4B (thinking)</th><td>48.24</td><td>16.00</td><td>77.62</td><td>92.42</td><td>91.20</td><td>52.08</td><td>41.25</td><td>85.98</td><td>75.40</td><td>42.95</td><td>59.23</td><td>37.44</td><td>69.93</td><td>58.60</td><td>61.88</td><td>77.63</td><td>57.32</td></tr>
