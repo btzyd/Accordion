@@ -81,16 +81,16 @@
   <div class="wrap">
     <h2 id="h-abstract">Abstract</h2>
     <div class="abstract">
-      <p>Deploying a separate model per inference budget multiplies both training and serving costs. Recent Looped Transformers enable flexible inference computation through parameter reuse, but maintaining strong performance across different inference budgets remains an open challenge. We introduce Accordion, a mixture-of-experts model that supports five inference budgets through fixed-prefix layer looping. Each budget follows a pre-defined execution path, and the minimum budget retains the unlooped model. In controlled 80B-token experiments with a 1.61B design model, the shared model stays within 0.0043 nats of equal-token specialists at every budget, recovering about two-thirds of their depth gain. Joint pretraining samples one budget per global batch and optimizes its next-token prediction loss, without additional cross-budget consistency objectives. We further preserve these inference budgets through supervised fine-tuning and reinforcement learning, where parameter-group merging and budget-matched multi-teacher on-policy distillation integrate four domain experts into one model. After 5.0T tokens of pretraining, additional depth raises the 37-task five-category average by 2.56 points; at the 32K endpoint the middle budget captures 87% of this gain with half as many additional layer executions. On the 37-task average, the model is competitive with four single-budget public references. Among the ten post-training benchmarks, Accordion-v1.1-RL improves every five-budget average over SFT and retains depth-dependent gains in mathematical reasoning and code generation.</p>
+      <p>Supporting multiple inference budgets with separate models requires maintaining multiple weight sets. Looped Transformers enable flexible inference computation through parameter reuse, but preserving quality across budgets remains challenging. We introduce Accordion, a 6.03B-parameter MoE (0.54B active per unlooped pass) supporting five fixed-prefix layer-looping budgets, where the minimum budget runs every layer once. In 80B-token 1.61B design studies, the shared model stays within 0.0043 nats of equal-token specialists across all five budgets under single-path uniform sampling. After 5.0T pretraining tokens, additional depth raises the 32K Base five-category average by 2.56 points (54.89 to 57.45); the middle budget captures 87% of that gain with half the added layers and beats Qwen3-1.7B by 3.56 points at 52% lower estimated text-backbone compute. All five budgets carry through SFT and RL via parameter-group merging and budget-matched multi-teacher on-policy distillation of four domain experts. RL improves the five-budget mean over SFT on all 17 conversational benchmarks—reaching 91.7% IFEval, 58.0% IFBench (<i>k</i> = 6), 75.6% AIME 2024, 69.8% AIME 2025 (+12.9 over <i>k</i> = 0) and 56.2% LiveCodeBench (<i>k</i> = 9)—and leads Loopie-6B-A0.6B-preview on 15 of 17 tasks under the common protocol.</p>
     </div>
     <div class="stack">
       <figure class="result">
         <figcaption>
           <h3>Quality versus estimated compute</h3>
-          <p>Four of the five budgets lie on the quality–compute frontier across 23 public Base models with complete scores. At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated forward compute per token.</p>
+          <p>Four of the five budgets lie on the quality–compute frontier across 23 public Base models with complete scores (21 shown; OLMoE-1B-7B-0125 and Llama 3.2 1B lie below the frontier and are omitted for clarity). At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated forward compute per token.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/base_frontier.png?v=20261203c" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=20261203c" width="2000" height="1277" loading="lazy"
-             alt="Five blue points show the budgets of one Base checkpoint. A dashed staircase marks the best 37-task five-category score attainable at each estimated compute budget."></a>
+        <a class="chart-card" href="static/images/base_frontier.png?v=20261210" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=20261210" width="2000" height="1277" loading="lazy"
+             alt="Five blue points show the budgets of Accordion-v1.1-Base. A dashed staircase marks the best 37-task five-category score attainable at each estimated compute budget."></a>
       </figure>
     </div>
   </div>
@@ -121,8 +121,8 @@
           <h3>End-to-end training pipeline</h3>
           <p>All five inference budgets are preserved across 5.0T tokens of pretraining (3.0T general pretraining, 1.8T mid-training and annealing at 8K, and 200B context extension to 32K), 297.5B unique tokens of supervised fine-tuning, and multi-domain reinforcement learning consolidated via parameter-group merging and budget-matched multi-teacher on-policy distillation (MOPD).</p>
         </figcaption>
-        <a class="chart-card" href="static/images/training_pipeline.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/training_pipeline.png?v=20261203b" width="2000" height="692" loading="lazy"
-             alt="Five-stage training pipeline: General Pretraining (3.0T tokens, 8K), Mid-Training (Mid 1 600B, Mid 2 600B, Annealing 600B at 8K), Context Extension (200B tokens to 32K producing Accordion-Base), Supervised Fine-Tuning (297.5B unique tokens at 32K producing Accordion-Instruct), and Reinforcement Learning (four domain experts merged and distilled via MOPD producing Accordion-RL)."></a>
+        <a class="chart-card" href="static/images/training_pipeline.png?v=20261210" target="_blank" rel="noopener"><img src="static/images/training_pipeline.png?v=20261210" width="2000" height="692" loading="lazy"
+             alt="Five-stage training pipeline: General Pretraining (3.0T tokens, 8K), Mid-Training (Mid 1 600B, Mid 2 600B, Annealing 600B at 8K), Context Extension (200B tokens to 32K producing Accordion-v1.1-Base), Supervised Fine-Tuning (297.5B unique tokens at 32K producing Accordion-v1.1-Instruct), and Reinforcement Learning (four domain experts merged and distilled via MOPD producing Accordion-v1.1-RL)."></a>
       </figure>
     </div>
   </div>
@@ -222,10 +222,10 @@
       <figure class="result">
         <figcaption>
           <h3>Quality versus inference cost</h3>
-          <p>The middle budget retains 87% of the Base score gain. Across six H800 workloads measured with the RL checkpoint, time per output token increases by 21–24% at <i>k</i> = 6 and 39–50% at <i>k</i> = 12, relative to <i>k</i> = 0.</p>
+          <p>The middle budget retains 87% of the Base score gain. Across six H800 workloads measured with Accordion v1.0 RL weights (identical architecture, loop window and KV-cache layout to v1.1), time per output token increases by 21–24% at <i>k</i> = 6 and 39–50% at <i>k</i> = 12, relative to <i>k</i> = 0.</p>
         </figcaption>
         <a class="chart-card" href="static/images/quality_latency.png?v=c55ed49b" target="_blank" rel="noopener"><img src="static/images/quality_latency.png?v=c55ed49b" width="2000" height="677" loading="lazy"
-             alt="Four panels pairing Accordion-v1.1-Base quality with separately measured Accordion-v1.1-RL runtime: quality versus time per output token, time to first token, decode throughput and peak memory across loop budgets for 8K, 16K and 32K prompts at batch sizes 1 and 8."></a>
+             alt="Four panels pairing Accordion-v1.1-Base quality with separately measured Accordion v1.0 RL runtime on the identical architecture: quality versus time per output token, time to first token, decode throughput and peak memory across loop budgets for 8K, 16K and 32K prompts at batch sizes 1 and 8."></a>
       </figure>
       <figure class="result">
         <figcaption>
@@ -526,6 +526,7 @@
         </tbody>
       </table>
     </div>
+    <p class="snippet-label"><strong>Choosing a budget:</strong> use <strong>Low/Medium</strong> (<code>k=0/3</code>) for latency- or memory-constrained serving; <strong>High</strong> (<code>k=6</code>) as the general-purpose default (87% of Base depth gain at 21–24% higher TPOT and 1.25× KV, peaking on 32K RULER and RL IFBench); and <strong>XHigh/Ultra</strong> (<code>k=9/12</code>) for demanding math and coding (peaking on MATH500 and LiveCodeBench at <code>k=9</code> and AIME 2024/2025 at <code>k=12</code>).</p>
     <p class="snippet-label">Serve the v1.1 RL checkpoint at one budget with vLLM (<span class="math">LOOPMOE_K</span> = 0, 3, 6, 9 or 12):</p>
 <pre class="snippet"><code>pip install vllm==0.24.0 "git+https://github.com/btzyd/Accordion-Loop#subdirectory=vllm_plugin"
 LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bfloat16 --max-model-len 32768</code></pre>
