@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 434" width="550" height="434" role="img" aria-labelledby="title desc">
+  <title id="title">Thinking models by estimated compute and benchmark score</title>
+  <desc id="desc">Accordion-v1.1-RL rises from 70.76 to 75.27 across five budgets. The dashed line marks the highest score available at each cost. Data from Accordion, arXiv:2610.32492v2, Tables 10 and 23 and Appendix E.1.</desc>
+  <rect width="550" height="434" fill="white"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#485c6b">
+    <circle cx="25" cy="23" r="6" fill="#16689e"/>
+    <text x="39" y="29" font-size="19" font-weight="bold" fill="#185f91">Accordion-v1.1-RL</text>
+    <path d="M366 24h31" fill="none" stroke="#8c9ca7" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="405" y="29">Pareto frontier</text>
+    <path d="M56 364.0H528" stroke="#e6ecf0"/><text x="45" y="369.0" text-anchor="end">40</text>
+    <path d="M56 328.52H528" stroke="#e6ecf0"/><text x="45" y="333.52" text-anchor="end">45</text>
+    <path d="M56 293.05H528" stroke="#e6ecf0"/><text x="45" y="298.05" text-anchor="end">50</text>
+    <path d="M56 257.57H528" stroke="#e6ecf0"/><text x="45" y="262.57" text-anchor="end">55</text>
+    <path d="M56 222.1H528" stroke="#e6ecf0"/><text x="45" y="227.1" text-anchor="end">60</text>
+    <path d="M56 186.62H528" stroke="#e6ecf0"/><text x="45" y="191.62" text-anchor="end">65</text>
+    <path d="M56 151.14H528" stroke="#e6ecf0"/><text x="45" y="156.14" text-anchor="end">70</text>
+    <path d="M56 115.67H528" stroke="#e6ecf0"/><text x="45" y="120.67" text-anchor="end">75</text>
+    <path d="M56 80.19H528" stroke="#e6ecf0"/><text x="45" y="85.19" text-anchor="end">80</text>
+    <path d="M56.0 364v5" stroke="#95a6b2"/><text x="56.0" y="388" text-anchor="middle">0.8</text>
+    <path d="M96.47 364v5" stroke="#95a6b2"/><text x="96.47" y="388" text-anchor="middle">1</text>
+    <path d="M170.0 364v5" stroke="#95a6b2"/><text x="170.0" y="388" text-anchor="middle">1.5</text>
+    <path d="M222.17 364v5" stroke="#95a6b2"/><text x="222.17" y="388" text-anchor="middle">2</text>
+    <path d="M295.7 364v5" stroke="#95a6b2"/><text x="295.7" y="388" text-anchor="middle">3</text>
+    <path d="M347.87 364v5" stroke="#95a6b2"/><text x="347.87" y="388" text-anchor="middle">4</text>
+    <path d="M421.4 364v5" stroke="#95a6b2"/><text x="421.4" y="388" text-anchor="middle">6</text>
+    <path d="M473.58 364v5" stroke="#95a6b2"/><text x="473.58" y="388" text-anchor="middle">8</text>
+    <path d="M514.04 364v5" stroke="#95a6b2"/><text x="514.04" y="388" text-anchor="middle">10</text>
+    <path d="M56 54V364H528" stroke="#95a6b2" fill="none"/>
+    <text transform="translate(16 210) rotate(-90)" text-anchor="middle" fill="#292f33">Benchmark score (%)</text>
+    <text x="292" y="420" text-anchor="middle" fill="#292f33">Estimated forward GFLOPs per token (log scale)</text>
+    <path d="M73.49 353.04H109.75V145.75H131.04V126.47H150.22V117.47H167.44V113.87H183.28V113.76H291.61V108.55H528" fill="none" stroke="#8c9ca7" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <g><title>Qwen3-0.6B · 0.881 GFLOPs/token · 41.54%</title><circle cx="73.49" cy="353.04" r="4.7" fill="#84949f"/><text x="119" y="358" text-anchor="start">Qwen3-0.6B</text></g>
+    <g><title>Qwen3-1.7B · 2.819 GFLOPs/token · 60.95%</title><circle cx="284.42" cy="215.32" r="4.7" fill="#84949f"/><text x="272" y="220" text-anchor="end">Qwen3-1.7B</text></g>
+    <g><title>LFM3-1.7B · 2.933 GFLOPs/token · 76.00%</title><circle cx="291.61" cy="108.55" r="4.7" fill="#84949f"/><text x="303" y="92" text-anchor="start">LFM3-1.7B</text></g>
+    <g><title>Loopie-6B-A0.6B · 3.58 GFLOPs/token · 62.35%</title><circle cx="327.76" cy="205.4" r="4.7" fill="#84949f"/><text x="314" y="187" text-anchor="middle">Loopie-6B-A0.6B</text></g>
+    <g><title>SmolLM3-3B · 5.625 GFLOPs/token · 58.06%</title><circle cx="409.7" cy="235.86" r="4.7" fill="#84949f"/><text x="400" y="247" text-anchor="end">SmolLM3-3B</text></g>
+    <g><title>Ministral-3-3B · 6.053 GFLOPs/token · 58.57%</title><circle cx="423.0" cy="232.25" r="4.7" fill="#84949f"/><text x="534" y="255" text-anchor="end">Ministral-3-3B</text></g>
+    <g><title>Ouro-1.4B · 9.865 GFLOPs/token · 61.48%</title><circle cx="511.58" cy="211.59" r="4.7" fill="#84949f"/><text x="503" y="209" text-anchor="end">Ouro-1.4B</text></g>
+    <polyline points="109.75,145.75 131.04,126.47 150.22,117.47 167.44,113.87 183.28,113.76" fill="none" stroke="#16689e" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="#16689e" font-weight="bold">
+      <g><title>k=0 · 1.076 GFLOPs/token · 70.76%</title><circle cx="109.75" cy="145.75" r="6.3" stroke="white" stroke-width="1.8"/><text x="98" y="155" text-anchor="end">k=0</text></g>
+      <g><title>k=3 · 1.210 GFLOPs/token · 73.48%</title><circle cx="131.04" cy="126.47" r="6.3" stroke="white" stroke-width="1.8"/><text x="121" y="107" text-anchor="end">k=3</text></g>
+      <g><title>k=6 · 1.345 GFLOPs/token · 74.75%</title><circle cx="150.22" cy="117.47" r="6.3" stroke="white" stroke-width="1.8"/><text x="156" y="153" text-anchor="middle">k=6</text></g>
+      <g><title>k=9 · 1.479 GFLOPs/token · 75.25%</title><circle cx="167.44" cy="113.87" r="6.3" stroke="white" stroke-width="1.8"/><text x="163" y="89" text-anchor="middle">k=9</text></g>
+      <g><title>k=12 · 1.614 GFLOPs/token · 75.27%</title><circle cx="183.28" cy="113.76" r="6.3" stroke="white" stroke-width="1.8"/><text x="195" y="137" text-anchor="start">k=12</text></g>
+    </g>
+  </g>
+</svg>

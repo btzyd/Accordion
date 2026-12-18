@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping</title>
-  <meta name="description" content="Accordion trains one mixture-of-experts Transformer that serves five inference budgets by repeating a fixed prefix of middle layers. Depth stays selectable from pretraining through SFT and RL.">
+  <meta name="description" content="Accordion v1.1 serves five inference budgets from one MoE checkpoint. Explore the performance and compute trade-offs after 5T tokens of pretraining, supervised fine-tuning and reinforcement learning.">
   <meta property="og:title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
-  <meta property="og:description" content="One set of weights, five inference depths. Fixed-prefix layer looping for a 6B-A0.5B MoE pretrained on 5.0T public tokens in v1.1.">
+  <meta property="og:description" content="One checkpoint, five inference depths. Accordion v1.1 offers multiple points on the performance–compute Pareto frontier for both Base and RL models.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://btzyd.github.io/Accordion/">
   <meta property="og:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/style.css?v=20261203c">
+  <link rel="stylesheet" href="static/css/style.css?v=20261218a">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -49,9 +49,9 @@
     <p class="corr">* Corresponding authors</p>
 
     <nav class="links" aria-label="Resources">
-      <a class="btn" href="https://arxiv.org/abs/2610.32492" target="_blank" rel="noopener">
+      <a class="btn" href="https://arxiv.org/abs/2610.32492v2" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5zM8 12h8v1.6H8zm0 3.2h8v1.6H8zm0 3.2h5v1.6H8z"/></svg>
-        Paper (arXiv)</a>
+        Paper (arXiv v2)</a>
       <a class="btn" href="https://github.com/btzyd/Accordion-Loop" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
         Code</a>
@@ -81,16 +81,23 @@
   <div class="wrap">
     <h2 id="h-abstract">Abstract</h2>
     <div class="abstract">
-      <p>Serving applications with different inference budgets often requires maintaining several models. Reusing Transformer layers allows one model to run at different depths, but training deeper paths can degrade performance at the lowest budget. We introduce Accordion, a 6B-parameter mixture-of-experts model that activates 0.5B backbone parameters in a single pass. The lowest of five budgets runs every layer once. Higher budgets repeat progressively longer prefixes of a fixed window of middle layers. In experiments with a 1.6B model trained on 80B tokens, sampling one budget per batch keeps validation loss within 0.0043 nats of specialists trained on the same number of tokens. After 5.0T tokens of pretraining, four Accordion budgets lie on the Pareto frontier of 37-task performance and estimated text-backbone compute per token among the Base models evaluated. The middle budget captures 87% of the full depth gain with half the additional layer executions. We preserve all five budgets through supervised fine-tuning and reinforcement learning by merging four domain experts and distilling them at matching budgets. Reinforcement learning improves the five-budget mean on all 17 conversational benchmarks. At both the lowest and highest budgets, Accordion scores higher than Loopie-6B-A0.6B-preview on 15 of 17 benchmarks under the common evaluation protocol.</p>
+      <p>Serving language models under different compute budgets can require training and maintaining several sets of weights. Accordion uses one mixture-of-experts Transformer for five inference budgets. At the lowest budget, each layer runs once. Higher budgets repeat the first 3, 6, 9 or 12 layers of a fixed middle window, reusing the same weights.</p>
+      <p>During pretraining, we sample one of the five budgets uniformly for each global batch. In a 1.6B-parameter study, the resulting validation losses are close to those of specialists trained separately for each budget on the same number of tokens. We scale this approach to 5T pretraining tokens and retain all five paths through supervised fine-tuning (SFT) and reinforcement learning (RL).</p>
+      <p>Increasing depth raises the Base model’s average score by <strong>2.55 percentage points</strong>. The middle budget captures <strong>87% of that gain</strong> with six of the twelve extra layer executions. Both Base and RL offer multiple points on the performance–compute Pareto frontier among the models we evaluated.</p>
     </div>
     <div class="stack">
-      <figure class="result">
+      <figure class="result" id="frontier">
         <figcaption>
-          <h3>Quality versus estimated compute</h3>
-          <p>Four of the five budgets lie on the quality–compute frontier across 23 public Base models with complete scores (21 shown; OLMoE-1B-7B-0125 and Llama 3.2 1B lie below the frontier and are omitted for clarity). At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated forward compute per token.</p>
+          <h3>Performance versus estimated inference compute</h3>
+          <p>We compare Base with 11 public checkpoints using the equal-weight mean of five categories across 37 tasks. For RL, we average 17 conversational benchmarks and compare with seven public thinking models. All five RL budgets lie on the frontier, with scores rising from 70.76 to 75.27.</p>
         </figcaption>
-        <a class="chart-card" href="static/images/base_frontier.png?v=20261210" target="_blank" rel="noopener"><img src="static/images/base_frontier.png?v=20261210" width="2000" height="1277" loading="lazy"
-             alt="Five blue points show the budgets of Accordion-v1.1-Base. A dashed staircase marks the best 37-task five-category score attainable at each estimated compute budget."></a>
+        <div class="frontier-grid">
+          <a class="chart-card" href="static/images/pareto_base.svg" target="_blank" rel="noopener"><img src="static/images/pareto_base.svg" width="550" height="434"
+               alt="Base models. Accordion rises from 54.89 to 57.45 as estimated backbone cost rises from 1.076 to 1.614 GFLOPs per token."></a>
+          <a class="chart-card" href="static/images/pareto_rl.svg" target="_blank" rel="noopener"><img src="static/images/pareto_rl.svg" width="550" height="434"
+               alt="Thinking models. The five Accordion RL budgets score 70.76, 73.48, 74.75, 75.25 and 75.27 on average. All five lie on the Pareto frontier."></a>
+        </div>
+        <p class="figure-note">The dashed line marks the best score at each compute budget. Compute estimates cover the text backbone and exclude sequence-dependent attention costs. See <a href="https://arxiv.org/pdf/2610.32492v2#page=2">Figure 2</a> and <a href="#runtime">measured H800 latency</a>.</p>
       </figure>
     </div>
   </div>
@@ -99,6 +106,7 @@
 <section class="alt" aria-labelledby="h-method">
   <div class="wrap">
     <h2 id="h-method">Method</h2>
+    <p class="lede"><strong>What changed in <a href="https://arxiv.org/abs/2610.32492v2">v1.1</a>?</strong> We kept the architecture and five budgets from <a href="https://arxiv.org/abs/2610.32492v1">v1.0</a> and resumed from the same 3T-token checkpoint. We expanded the pretraining and SFT data and added a human-preference expert to RL.</p>
     <div class="stack">
       <figure class="result">
         <figcaption>
@@ -159,10 +167,18 @@
       <figure class="result">
         <figcaption>
           <h3>Comparison with public models</h3>
-          <p>The chart includes all 11 public Base models in the paper’s comparison. At the 32K endpoint, increasing the budget from <i>k</i> = 0 to 12 improves 34 of 37 tasks. The five-category average rises from 54.89 to 57.45, with the largest gain in code.</p>
+          <p>At the 32K checkpoint, the five-category mean rises from 54.89 at <i>k</i> = 0 to 57.45 at <i>k</i> = 12. The paired gain before rounding is 2.55 points (95% CI 2.14–2.97). At <i>k</i> = 6, Accordion scores 3.56 points above Qwen3-1.7B with 52% less estimated compute per token.</p>
         </figcaption>
         <a class="chart-card" href="static/images/base_comparison.png?v=e94c0899" target="_blank" rel="noopener"><img src="static/images/base_comparison.png?v=e94c0899" width="2800" height="2514" loading="lazy"
              alt="Six panels compare the five budgets of Accordion-v1.1-Base with all 11 selected public Base checkpoints on the overall score and five categories. From the lowest to highest budget, all five category scores rise."></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>Depth gains across 37 benchmarks</h3>
+          <p>At <i>k</i> = 12, scores improve on 34 of 37 tasks relative to <i>k</i> = 0. Code shows the largest category gain. Individual tasks can peak earlier, as MATH500 does at <i>k</i> = 9. The heatmap uses unrounded scores. A dagger marks tasks included only in the full 37-task aggregate.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/base_gains.png" target="_blank" rel="noopener"><img src="static/images/base_gains.png" width="2048" height="1517" loading="lazy"
+             alt="Changes in percentage points at k = 3, 6, 9 and 12. At k = 12, MBPP gains 6.2 points and GSM8K gains 5.4 points."></a>
       </figure>
       <details class="rl-scores">
         <summary>View the full results table for all 37 Base benchmarks</summary>
@@ -221,6 +237,14 @@
       </details>
       <figure class="result">
         <figcaption>
+          <h3>When do deeper paths start to help?</h3>
+          <p>At every checkpoint from 1T to 5T tokens, all four looped paths outperform the unlooped path on the 18-task core suite. The gain at <i>k</i> = 12 ranges from 1.53 to 3.50 points. This series caps MATH generation at 256 tokens. The 37-task evaluation allows 4,096.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/training_progression.png" target="_blank" rel="noopener"><img src="static/images/training_progression.png" width="1872" height="797" loading="lazy"
+             alt="Seven checkpoints show the five budgets’ absolute scores and gains over k = 0. The largest budget gains 2.76 points at 5T tokens."></a>
+      </figure>
+      <figure class="result" id="runtime">
+        <figcaption>
           <h3>Quality versus inference cost</h3>
           <p>The middle budget retains 87% of the Base score gain. Across six H800 workloads measured with Accordion v1.0 RL weights (identical architecture, loop window and KV-cache layout to v1.1), time per output token increases by 21–24% at <i>k</i> = 6 and 39–50% at <i>k</i> = 12, relative to <i>k</i> = 0.</p>
         </figcaption>
@@ -230,18 +254,10 @@
       <figure class="result">
         <figcaption>
           <h3>Long-context performance</h3>
-          <p>Across 13 RULER tasks, increasing the budget from <i>k</i> = 0 to 12 adds 2.35 points at 4K, 6.43 at 16K and 4.93 at 32K. The middle budget scores highest at 32K.</p>
+          <p>Across 13 RULER tasks, increasing the Base budget from <i>k</i> = 0 to 12 adds 2.35 points at 4K, 2.42 at 8K, 6.43 at 16K and 4.93 at 32K. The middle budget scores highest at 32K (62.56). After post-training, RL improves with added depth at all four lengths but scores below SFT at every matched budget.</p>
         </figcaption>
         <a class="chart-card" href="static/images/long_context.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/long_context.png?v=20261203b" width="2000" height="692" loading="lazy"
              alt="RULER scores at four context lengths and paired gains over the unlooped budget with 95% intervals. All four looped budgets improve the mean score at each length."></a>
-      </figure>
-      <figure class="result">
-        <figcaption>
-          <h3>How the second pass uses shared weights</h3>
-          <p>On 1,800 held-out documents, layers 9 and 11 retain on average just 1.40 and 1.54 of their eight routed experts on the second pass. Changing the layer input accounts for most of this switch.</p>
-        </figcaption>
-        <a class="chart-card" href="static/images/expert_routing.png?v=82c611d2" target="_blank" rel="noopener"><img src="static/images/expert_routing.png?v=82c611d2" width="2000" height="680" loading="lazy"
-             alt="Three panels compare expert overlap across passes, show its distribution by layer, and measure the loss increase when the first-pass expert choices are held fixed."></a>
       </figure>
     </div>
   </div>
@@ -251,21 +267,34 @@
   <div class="wrap">
     <h2 id="h-post">Post-training results</h2>
     <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>SFT and RL at matching budgets</h3>
+          <p>RL improves the five-budget average on all 17 conversational benchmarks. The largest mean gains are on IFBench (+22.93 points) and IFEval (+14.53). The best budget varies by task. IFBench peaks at <i>k</i> = 6, LiveCodeBench and MATH500 at <i>k</i> = 9, and both AIME tests at <i>k</i> = 12.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/sft_rl_budgets.png" target="_blank" rel="noopener"><img src="static/images/sft_rl_budgets.png" width="2115" height="1094" loading="lazy"
+             alt="Solid lines show RL and dashed lines show Instruct. Fifteen panels cover the ten primary tasks and the five additional tasks with the largest average RL gains. Each panel uses its own vertical scale."></a>
+      </figure>
       <div class="result">
-        <h3>SFT and public instruction and thinking models</h3>
-        <p>At <i>k</i> = 12, Accordion-v1.1-Instruct leads all six pure instruction/SFT baselines on every one of the 17 conversational benchmarks. Against the seven public thinking baselines, it scores 69.79 on AIME 2024, 60.63 on AIME 2025 and 49.56 on LiveCodeBench—ahead of six of the seven thinking models on all three tests (including Loopie at 62.71, 47.50 and 27.09), behind only LFM3-1.7B (76.25, 68.96 and 50.00). On GSM8K, it reaches 93.48 at <i>k</i> = 12 (93.78 at <i>k</i> = 9), ahead of LFM3-1.7B (93.25) and trailing only Loopie (93.93).</p>
+        <h3>Instruct and public instruction models</h3>
+        <p>Accordion-v1.1-Instruct generates reasoning traces. At <i>k</i> = 12 it outperforms all five instruction models released without a thinking mode on all 17 tasks. Increasing <i>k</i> from 0 to 12 raises its AIME 2025 score by 10.4 points and its LiveCodeBench score by 8.4 points.</p>
       </div>
       <figure class="result">
         <figcaption>
           <h3>RL and public thinking models</h3>
-          <p>Accordion-v1.1-RL leads all seven public thinking baselines on IFEval and IFBench at every budget and on 10 of 17 benchmarks at <i>k</i> = 12 (11 across budgets, including MMLU-Redux at <i>k</i> = 9). Against Loopie-6B-A0.6B-preview directly, it leads on 15 of 17 benchmarks at both <i>k</i> = 0 and <i>k</i> = 12 (16 across budgets). Across all 17 public configurations, the largest budget leads on six benchmarks and the best Accordion budget leads on eight. The ten primary benchmarks informed model selection. The seven additional benchmarks were excluded from student checkpoint selection. Scores cover the full evaluation sets. The chart compares all seven thinking baselines on the ten primary benchmarks and the five additional benchmarks with the largest mean RL gains over SFT across budgets.</p>
+          <p>Accordion-v1.1-RL leads all seven thinking references on IFEval and IFBench at every budget and on 10 of 17 tasks at <i>k</i> = 12. At both <i>k</i> = 0 and 12, it scores higher than Loopie-6B-A0.6B-preview on 15 of 17 tasks.</p>
         </figcaption>
         <a class="chart-card" href="static/images/post_comparison.png?v=162c304b" target="_blank" rel="noopener"><img src="static/images/post_comparison.png?v=162c304b" width="2800" height="2745" loading="lazy"
              alt="Fifteen benchmark panels in three rows of five compare the five Accordion RL budgets in blue with all seven public thinking models in gray, including both Qwen3 sizes and Loopie 6B. Each panel has its own score axis."></a>
       </figure>
+      <div class="result">
+        <h3>Evaluation and model selection</h3>
+        <p>The first ten benchmarks in the table, including both AIME tests, informed model selection. We excluded the other seven from student checkpoint selection. On those seven, RL scores above SFT at every matched budget. Both charts show the ten primary tasks and the five additional tasks with the largest mean RL gains.</p>
+        <p>We report full evaluation sets with uniform answer extraction. <a href="https://arxiv.org/pdf/2610.32492v2#page=40">Appendix C.4</a> reports training-data overlap and the sensitivity of scores to removing matches. The pretraining audit covers available shards after 3T tokens. The post-training sensitivity analysis uses the earlier answer extraction protocol.</p>
+      </div>
       <details class="rl-scores">
-        <summary>View the full results table for all 17 conversational benchmarks</summary>
-        <p id="rl-table-note">Scores are percentages under the common evaluation protocol across all 17 benchmarks (including GSM8K and Qwen3 0.6B) for Accordion-v1.1-RL, Accordion-v1.1-Instruct and all 17 public configurations.</p>
+        <summary>View all 17 benchmarks for Accordion and the 12 public references</summary>
+        <p id="rl-table-note">Scores (%) from Tables 8 and 10. The first ten columns cover the primary benchmarks. The remaining seven cover the tasks excluded from student checkpoint selection.</p>
         <div class="table-wrap" role="region" aria-label="Scrollable post-training benchmark scores" tabindex="0">
           <table aria-label="Post-training benchmark scores" aria-describedby="rl-table-note">
             <thead><tr><th scope="col">Model</th><th scope="col">IFEval</th><th scope="col">IFBench</th><th scope="col">MMLU-Redux</th><th scope="col">GSM8K</th><th scope="col">MATH500</th><th scope="col">AIME 2024</th><th scope="col">AIME 2025</th><th scope="col">HumanEval+</th><th scope="col">MBPP+</th><th scope="col">LiveCodeBench</th><th scope="col">MMLU-Pro</th><th scope="col">GPQA Diamond</th><th scope="col">BBH</th><th scope="col">MuSR</th><th scope="col">CRUXEval-I</th><th scope="col">CRUXEval-O</th><th scope="col">DROP (F1)</th></tr></thead>
@@ -290,12 +319,7 @@
             <tr><th scope="row">Ministral 3 3B (reasoning)</th><td>63.77</td><td>22.33</td><td>72.87</td><td>90.60</td><td>75.00</td><td>33.96</td><td>31.46</td><td>84.15</td><td>67.72</td><td>39.87</td><td>46.53</td><td>27.97</td><td>65.89</td><td>58.86</td><td>78.75</td><td>78.88</td><td>57.06</td></tr>
             <tr><th scope="row">SmolLM3 3B (thinking)</th><td>62.29</td><td>15.00</td><td>74.88</td><td>92.27</td><td>89.20</td><td>44.58</td><td>36.46</td><td>81.71</td><td>70.37</td><td>31.28</td><td>53.34</td><td>41.54</td><td>68.94</td><td>50.53</td><td>54.50</td><td>70.63</td><td>49.51</td></tr>
             <tr><th scope="row">LFM3 1.7B (thinking)</th><td>86.32</td><td>48.33</td><td>80.66</td><td>93.25</td><td>94.20</td><td>76.25</td><td>68.96</td><td>91.46</td><td>79.37</td><td>50.00</td><td>62.30</td><td>63.76</td><td>78.90</td><td>60.32</td><td>93.25</td><td>91.50</td><td>73.23</td></tr>
-            <tr class="group-row"><th colspan="18">Public non-thinking and instruction/SFT baselines (common protocol)</th></tr>
-            <tr><th scope="row">Qwen3 0.6B (non-thinking)</th><td>54.71</td><td>18.00</td><td>49.62</td><td>58.83</td><td>49.80</td><td>1.88</td><td>3.33</td><td>31.71</td><td>22.49</td><td>8.37</td><td>26.37</td><td>24.12</td><td>34.50</td><td>42.86</td><td>43.13</td><td>35.38</td><td>15.41</td></tr>
-            <tr><th scope="row">Qwen3 1.7B (non-thinking)</th><td>68.58</td><td>18.33</td><td>67.80</td><td>81.20</td><td>74.80</td><td>13.33</td><td>8.75</td><td>59.76</td><td>56.61</td><td>13.88</td><td>45.23</td><td>30.43</td><td>57.21</td><td>51.59</td><td>61.13</td><td>59.75</td><td>29.12</td></tr>
-            <tr><th scope="row">SmolLM3 3B (non-thinking)</th><td>68.95</td><td>16.67</td><td>68.41</td><td>84.46</td><td>73.80</td><td>7.92</td><td>11.67</td><td>62.20</td><td>61.90</td><td>15.42</td><td>45.06</td><td>31.38</td><td>52.80</td><td>48.68</td><td>50.63</td><td>56.13</td><td>39.48</td></tr>
-            <tr><th scope="row">LFM3 1.7B (non-thinking)</th><td>79.67</td><td>29.00</td><td>78.33</td><td>92.34</td><td>94.60</td><td>78.96</td><td>70.63</td><td>78.05</td><td>69.58</td><td>44.71</td><td>63.31</td><td>64.71</td><td>79.00</td><td>62.17</td><td>92.38</td><td>91.88</td><td>78.01</td></tr>
-            <tr><th scope="row">OLMoE SFT</th><td>55.64</td><td>16.67</td><td>49.83</td><td>35.86</td><td>13.60</td><td>0.21</td><td>0.21</td><td>33.54</td><td>33.60</td><td>1.76</td><td>15.92</td><td>19.57</td><td>18.71</td><td>42.06</td><td>13.63</td><td>16.75</td><td>17.88</td></tr>
+            <tr class="group-row"><th colspan="18">Public instruction models without a thinking mode</th></tr>
             <tr><th scope="row">Granite-H Tiny</th><td>73.94</td><td>16.00</td><td>70.58</td><td>85.29</td><td>67.20</td><td>4.17</td><td>6.04</td><td>71.95</td><td>68.25</td><td>18.72</td><td>42.99</td><td>30.81</td><td>55.68</td><td>53.04</td><td>57.50</td><td>63.75</td><td>36.39</td></tr>
             <tr><th scope="row">Ministral 3 3B (instruct)</th><td>46.58</td><td>19.33</td><td>73.43</td><td>81.58</td><td>62.00</td><td>10.21</td><td>12.08</td><td>51.22</td><td>52.12</td><td>12.78</td><td>50.37</td><td>36.43</td><td>57.64</td><td>52.25</td><td>38.75</td><td>50.50</td><td>46.82</td></tr>
             <tr><th scope="row">Granite 4.0 1B (1.6B)</th><td>74.31</td><td>19.33</td><td>58.57</td><td>71.57</td><td>48.60</td><td>2.92</td><td>1.46</td><td>57.32</td><td>63.23</td><td>4.85</td><td>32.71</td><td>26.83</td><td>48.52</td><td>47.35</td><td>48.88</td><td>50.00</td><td>56.98</td></tr>
@@ -305,15 +329,76 @@
           </table>
         </div>
       </details>
+      <details class="rl-scores">
+        <summary>Additional results for five configurations outside the paper’s comparison</summary>
+        <p id="extra-table-note">These supplementary runs use the same 17 benchmarks. They cover four models with thinking disabled and the OLMoE SFT checkpoint. They are excluded from the paper’s reference groups and the frontier plots.</p>
+        <div class="table-wrap" role="region" aria-label="Supplementary post-training results" tabindex="0">
+          <table aria-label="Additional configurations" aria-describedby="extra-table-note">
+            <thead><tr><th scope="col">Model</th><th scope="col">IFEval</th><th scope="col">IFBench</th><th scope="col">MMLU-Redux</th><th scope="col">GSM8K</th><th scope="col">MATH500</th><th scope="col">AIME 2024</th><th scope="col">AIME 2025</th><th scope="col">HumanEval+</th><th scope="col">MBPP+</th><th scope="col">LiveCodeBench</th><th scope="col">MMLU-Pro</th><th scope="col">GPQA Diamond</th><th scope="col">BBH</th><th scope="col">MuSR</th><th scope="col">CRUXEval-I</th><th scope="col">CRUXEval-O</th><th scope="col">DROP (F1)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Qwen3 0.6B (non-thinking)</th><td>54.71</td><td>18.00</td><td>49.62</td><td>58.83</td><td>49.80</td><td>1.88</td><td>3.33</td><td>31.71</td><td>22.49</td><td>8.37</td><td>26.37</td><td>24.12</td><td>34.50</td><td>42.86</td><td>43.13</td><td>35.38</td><td>15.41</td></tr>
+            <tr><th scope="row">Qwen3 1.7B (non-thinking)</th><td>68.58</td><td>18.33</td><td>67.80</td><td>81.20</td><td>74.80</td><td>13.33</td><td>8.75</td><td>59.76</td><td>56.61</td><td>13.88</td><td>45.23</td><td>30.43</td><td>57.21</td><td>51.59</td><td>61.13</td><td>59.75</td><td>29.12</td></tr>
+            <tr><th scope="row">SmolLM3 3B (non-thinking)</th><td>68.95</td><td>16.67</td><td>68.41</td><td>84.46</td><td>73.80</td><td>7.92</td><td>11.67</td><td>62.20</td><td>61.90</td><td>15.42</td><td>45.06</td><td>31.38</td><td>52.80</td><td>48.68</td><td>50.63</td><td>56.13</td><td>39.48</td></tr>
+            <tr><th scope="row">LFM3 1.7B (non-thinking)</th><td>79.67</td><td>29.00</td><td>78.33</td><td>92.34</td><td>94.60</td><td>78.96</td><td>70.63</td><td>78.05</td><td>69.58</td><td>44.71</td><td>63.31</td><td>64.71</td><td>79.00</td><td>62.17</td><td>92.38</td><td>91.88</td><td>78.01</td></tr>
+            <tr><th scope="row">OLMoE SFT</th><td>55.64</td><td>16.67</td><td>49.83</td><td>35.86</td><td>13.60</td><td>0.21</td><td>0.21</td><td>33.54</td><td>33.60</td><td>1.76</td><td>15.92</td><td>19.57</td><td>18.71</td><td>42.06</td><td>13.63</td><td>16.75</td><td>17.88</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </div>
 </section>
 
-<section class="alt" aria-labelledby="h-data" id="data">
+<section class="alt" aria-labelledby="h-mechanism" id="mechanism">
+  <div class="wrap">
+    <h2 id="h-mechanism">Mechanistic analysis of layer looping</h2>
+    <p class="lede">What changes when a layer runs twice with the same weights? We studied Accordion-v1.1-Base at <i>k</i> = 12 on 1,800 held-out documents, split equally among web text, mathematics and code.</p>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>Updated inputs change expert selection</h3>
+          <p>Layers 9 and 11 reuse just 1.40 and 1.54 of their eight routed experts on average. Changing the input explains most of the switch. At layer 9, forcing the second pass to reuse the first expert set hurts prediction almost as much as removing the second MoE update.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/expert_routing.png?v=82c611d2" target="_blank" rel="noopener"><img src="static/images/expert_routing.png?v=82c611d2" width="2000" height="680" loading="lazy"
+             alt="Three panels compare expert overlap across passes, show its distribution by layer, and measure the loss increase when the first-pass expert choices are held fixed."></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>How the residual updates change</h3>
+          <p>In layers 7–12, the second MoE update is comparable in size to the first but nearly orthogonal to it. The residual stream itself stays closely aligned across passes, with cosine similarity above 0.956 throughout the repeated window.</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/residual_updates.png" target="_blank" rel="noopener"><img src="static/images/residual_updates.png" width="2007" height="648" loading="lazy"
+             alt="Layerwise ratios of second-pass to first-pass update norms and cosine similarities between passes for attention, MoE and the residual stream."></a>
+      </figure>
+      <div class="result">
+        <h3>Interactions among repeated layers</h3>
+        <p>For layers 7–9, removing all three second-pass updates together raises negative log-likelihood (NLL) by 8.58 millinats per token. Removing them separately gives increases that sum to 25.56. Across the four adjacent triplets tested, the joint effect is 15–34% of that sum. For the four spaced triplets, it is 96–104%.</p>
+        <div class="table-wrap" role="region" aria-label="Second-pass interventions from Table 11" tabindex="0">
+          <table class="models interventions" aria-describedby="interaction-note">
+            <thead><tr><th scope="col">Layers</th><th scope="col" class="num">Sum of singles</th><th scope="col" class="num">Joint effect</th><th scope="col" class="num">Joint / sum</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Adjacent · 7–9</th><td class="num">25.56</td><td class="num">8.58</td><td class="num">0.34</td></tr>
+              <tr><th scope="row">Adjacent · 10–12</th><td class="num">22.21</td><td class="num">4.13</td><td class="num">0.19</td></tr>
+              <tr><th scope="row">Adjacent · 13–15</th><td class="num">8.79</td><td class="num">1.34</td><td class="num">0.15</td></tr>
+              <tr><th scope="row">Adjacent · 16–18</th><td class="num">1.14</td><td class="num">0.26</td><td class="num">0.22</td></tr>
+              <tr><th scope="row">Spaced · 7, 11, 15</th><td class="num">18.82</td><td class="num">18.35</td><td class="num">0.97</td></tr>
+              <tr><th scope="row">Spaced · 8, 12, 16</th><td class="num">15.82</td><td class="num">16.42</td><td class="num">1.04</td></tr>
+              <tr><th scope="row">Spaced · 9, 13, 17</th><td class="num">12.44</td><td class="num">12.26</td><td class="num">0.99</td></tr>
+              <tr><th scope="row">Spaced · 10, 14, 18</th><td class="num">10.61</td><td class="num">10.16</td><td class="num">0.96</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="figure-note" id="interaction-note">Table 11. Each intervention removes second-pass attention and MoE updates while preserving the first pass. NLL increases are in millinats per token. The two groups contain different layers, so this comparison cannot isolate the effect of distance alone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-data" id="data">
   <div class="wrap">
     <h2 id="h-data">Data curriculum and mixtures</h2>
     <p><a href="static/accordion_v11_evidence.json" download>Download paper data (JSON)</a> for Base scores, SFT token counts, paired intervals, benchmark subsets and layerwise measurements.</p>
-    <p class="lede">All three training stages—5.0T-token pretraining, supervised fine-tuning on 297.5B tokens before padding and four-domain reinforcement learning—use publicly released datasets with documented stage mixtures and benchmark decontamination.</p>
+    <p class="lede">We used publicly released datasets for pretraining, SFT and the four RL domains. The tables below give token allocations, training schedules and prompt counts.</p>
     <div class="stack">
       <figure class="result">
         <figcaption>
@@ -324,8 +409,8 @@
              alt="Pretraining data composition across 5.0T tokens: donut chart of category shares (Web 28.2%, Code 20.9%, Reasoning/QA 18.6%, Synthetic web 14.6%, Mathematics 13.4%, PDF/encyclopedia 2.3%, Long documents 2.0%) and stacked bars showing stage mixtures across General 3,000B, Mid 1 600B, Mid 2 600B, Anneal 600B and Extend 200B."></a>
       </figure>
       <details class="rl-scores">
-        <summary>View pretraining stage schedules and executed category mixtures</summary>
-        <p id="pretrain-mix-note">Executed blend shares (%) with nominal token budgets (B) in parentheses. Context extension allocates 50% (100B) to long documents—olmOCR 16–32K (30B, 15%), olmOCR 32–64K (25B, 12.5%), synthetic REX/CWE PDFs (15B, 7.5%), web/code/reasoning/math long text (25B, 12.5%) and NExtLong (5B, 2.5%)—and 50% (100B) to annealing replay.</p>
+        <summary>View pretraining stage schedules and nominal token allocations</summary>
+        <p id="pretrain-mix-note">Shares use the nominal token allocations in Tables 12 and 13. Parentheses give billions of tokens. Context extension allocates 50% (100B) to long documents—olmOCR 16–32K (30B, 15%), olmOCR 32–64K (25B, 12.5%), synthetic REX/CWE PDFs (15B, 7.5%), web/code/reasoning/math long text (25B, 12.5%) and NExtLong (5B, 2.5%)—and 50% (100B) to annealing replay.</p>
         <div class="table-wrap" role="region" aria-label="Pretraining category mixtures by stage" tabindex="0">
           <table aria-label="Pretraining category mixtures by stage" aria-describedby="pretrain-mix-note">
             <thead><tr><th scope="col">Category</th><th scope="col">General (3,000B, 8K)</th><th scope="col">Mid-train 1 (600B, 8K)</th><th scope="col">Mid-train 2 (600B, 8K)</th><th scope="col">Annealing (600B, 8K)</th><th scope="col">Context ext. (200B, 32K)</th><th scope="col">5.0T Total (B)</th></tr></thead>
@@ -335,7 +420,7 @@
             <tr><th scope="row">PDF and encyclopedia</th><td>—</td><td>6.0% (36)</td><td>7.0% (42)</td><td>5.0% (30)</td><td>2.5% (5)</td><td>113.0</td></tr>
             <tr><th scope="row">Code</th><td>19.25% (577.5)</td><td>25.0% (150)</td><td>24.0% (144)</td><td>25.0% (150)</td><td>12.5% (25)</td><td>1,046.5</td></tr>
             <tr><th scope="row">Mathematics</th><td>11.5% (345.0)</td><td>16.0% (96)</td><td>15.0% (90)</td><td>20.0% (120)</td><td>10.0% (20)</td><td>671.0</td></tr>
-            <tr><th scope="row">Reasoning / QA (General; Synth. QA + SFT-style in Mid–Ext.)</th><td>9.0% (270.0)</td><td>7.0% + 28.0% (210)</td><td>7.0% + 24.0% (186)</td><td>8.0% + 29.9% (228)</td><td>4.0% + 15.0% (38)</td><td>932.0</td></tr>
+            <tr><th scope="row">Reasoning / QA (General; Synth. QA + SFT-style in Mid–Ext.)</th><td>9.0% (270.0)</td><td>7.0% + 28.0% (210)</td><td>7.0% + 24.0% (186)</td><td>8.0% + 30.0% (228)</td><td>4.0% + 15.0% (38)</td><td>932.0</td></tr>
             <tr><th scope="row">Long documents (16K–64K)</th><td>—</td><td>—</td><td>—</td><td>—</td><td>50.0% (100)</td><td>100.0</td></tr>
             <tr class="total-row"><th scope="row">Stage schedule (LR / warmup)</th><td>5e-4 const. (2,000)</td><td>5e-4 const. (cont.)</td><td>5e-4 const. (cont.)</td><td>5e-4 → 5e-5 (cont.)</td><td>5e-5 → 1.5e-5 (200, reset)</td><td>5,000.0</td></tr>
             </tbody>
@@ -489,7 +574,7 @@
   </div>
 </section>
 
-<section aria-labelledby="h-models" id="models">
+<section class="alt" aria-labelledby="h-models" id="models">
   <div class="wrap">
     <h2 id="h-models">Models and code</h2>
     <p class="lede">All three v1.1 checkpoints share the Accordion-6B-A0.5B architecture, support the same five inference budgets and serve a 32K context window. Inference and evaluation code, including a vLLM plugin, is in <a href="https://github.com/btzyd/Accordion-Loop">Accordion-Loop</a>.</p>
@@ -527,14 +612,14 @@
         </tbody>
       </table>
     </div>
-    <p class="snippet-label"><strong>Choosing a budget:</strong> use <strong>Low/Medium</strong> (<code>k=0/3</code>) for latency- or memory-constrained serving; <strong>High</strong> (<code>k=6</code>) as the general-purpose default (87% of Base depth gain at 21–24% higher TPOT and 1.25× KV, peaking on 32K RULER and RL IFBench); and <strong>XHigh/Ultra</strong> (<code>k=9/12</code>) for demanding math and coding (peaking on MATH500 and LiveCodeBench at <code>k=9</code> and AIME 2024/2025 at <code>k=12</code>).</p>
+    <p class="snippet-label">Choose <strong>Low or Medium</strong> (<code>k=0/3</code>) for tight latency or memory limits. <strong>High</strong> (<code>k=6</code>) captures 87% of the Base gain with 25% more KV memory than Low. For RL, <strong>XHigh</strong> (<code>k=9</code>) and <strong>Ultra</strong> (<code>k=12</code>) have nearly identical 17-task means (75.25 and 75.27). XHigh performs best on LiveCodeBench and MATH500, while Ultra leads on AIME 2024 and 2025.</p>
     <p class="snippet-label">Serve the v1.1 RL checkpoint at one budget with vLLM (<span class="math">LOOPMOE_K</span> = 0, 3, 6, 9 or 12):</p>
 <pre class="snippet"><code>pip install vllm==0.24.0 "git+https://github.com/btzyd/Accordion-Loop#subdirectory=vllm_plugin"
 LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bfloat16 --max-model-len 32768</code></pre>
   </div>
 </section>
 
-<section class="alt" aria-labelledby="h-bib" id="bibtex">
+<section aria-labelledby="h-bib" id="bibtex">
   <div class="wrap">
     <h2 id="h-bib">BibTeX</h2>
     <div class="bib">
