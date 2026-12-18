@@ -2,8 +2,9 @@
 
 Project page for **Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping**.
 
-Static site, no build step: `index.html`, `static/css/style.css`, `static/js/main.js`, and figures in `static/images/` (exported from the paper).
-To preview locally, open `index.html` in a browser or run `python3 -m http.server`.
+The [English homepage](index.html) and [Simplified Chinese page](zh.html) are static HTML. They share `static/css/style.css`, `static/js/main.js`, and figures in `static/images/`. Keep results, links, and section IDs in sync when editing either page.
+
+To preview locally, open either page in a browser or run `python3 -m http.server`. No build step is needed.
 
 Deployed with GitHub Pages from the `main` branch, root folder.
 

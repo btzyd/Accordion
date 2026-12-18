@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accordion：基于固定前缀层循环的弹性深度推理</title>
+  <meta name="description" content="Accordion v1.1 用一套混合专家模型权重支持五档推理预算。了解模型在完成 5T token 预训练、监督微调和强化学习后，如何在性能和计算量之间取得平衡。">
+  <meta property="og:title" content="Accordion：基于固定前缀层循环的弹性深度推理">
+  <meta property="og:description" content="一个模型检查点，五种推理深度。Accordion v1.1 的 Base 和 RL 模型各有多档预算位于性能与计算量的帕累托前沿。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://btzyd.github.io/Accordion/zh.html">
+  <meta property="og:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
+  <link rel="canonical" href="https://btzyd.github.io/Accordion/zh.html">
+  <link rel="alternate" hreflang="en" href="https://btzyd.github.io/Accordion/">
+  <link rel="alternate" hreflang="zh-CN" href="https://btzyd.github.io/Accordion/zh.html">
+  <link rel="alternate" hreflang="x-default" href="https://btzyd.github.io/Accordion/">
+  <!-- Google Scholar indexing -->
+  <meta name="citation_title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
+  <meta name="citation_author" content="Zhang, Yudong">
+  <meta name="citation_author" content="Ding, Wei">
+  <meta name="citation_author" content="Zheng, Kaili">
+  <meta name="citation_author" content="Ding, Yuchen">
+  <meta name="citation_author" content="Zhang, Zhenyu">
+  <meta name="citation_publication_date" content="2026/10/23">
+  <meta name="citation_arxiv_id" content="2610.32492">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2610.32492">
+  <link rel="icon" type="image/svg+xml" href="static/images/accordion.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css?v=20261218b">
+</head>
+<body>
+<a class="skip" href="#main">跳至正文</a>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="language-switch" aria-label="切换语言">
+      <a lang="en" hreflang="en" href="index.html">English</a>
+      <span lang="zh-CN" aria-current="page">中文</span>
+    </nav>
+    <img class="logo" src="static/images/accordion.svg" alt="" width="72" height="72">
+    <h1><span class="name">Accordion</span>
+      <span class="subtitle">基于固定前缀层循环的弹性深度推理</span></h1>
+
+    <p class="authors" lang="en">
+      <span>Yudong Zhang<sup>1</sup></span>
+      <span>Wei Ding<sup>1</sup></span>
+      <span>Kaili Zheng<sup>1</sup></span>
+      <span>Yuchen Ding<sup>2,*</sup></span>
+      <span>Zhenyu Zhang<sup>2,*</sup></span>
+    </p>
+    <p class="affils"><span><sup>1</sup>清华大学</span><span><sup>2</sup>百度</span></p>
+    <p class="corr">* 通讯作者</p>
+
+    <nav class="links" aria-label="项目资源">
+      <a class="btn" href="https://arxiv.org/abs/2610.32492v2" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5zM8 12h8v1.6H8zm0 3.2h8v1.6H8zm0 3.2h5v1.6H8z"/></svg>
+        论文（arXiv v2）</a>
+      <a class="btn" href="https://github.com/btzyd/Accordion-Loop" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        代码</a>
+      <a class="btn" href="https://huggingface.co/collections/btzyd/accordion-v11-6af88615a617ddc33241ab25" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM7 14h10a5 5 0 0 1-10 0z"/></svg>
+        模型（v1.1）</a>
+      <a class="btn" href="#data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.03 3 3 4.79 3 7v10c0 2.21 4.03 4 9 4s9-1.79 9-4V7c0-2.21-4.03-4-9-4zm0 2c3.87 0 7 1.12 7 2s-3.13 2-7 2-7-1.12-7-2 3.13-2 7-2zm0 14c-3.87 0-7-1.12-7-2v-2.18C6.75 15.56 9.24 16 12 16s5.25-.44 7-1.18V17c0 .88-3.13 2-7 2zm0-5c-3.87 0-7-1.12-7-2V9.82C6.75 10.56 9.24 11 12 11s5.25-.44 7-1.18V12c0 .88-3.13 2-7 2z"/></svg>
+        数据配比</a>
+      <a class="btn" href="#models">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg>
+        快速上手</a>
+      <a class="btn" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h4v4H9a2 2 0 0 0 2 2v2a4 4 0 0 1-4-4zm8 0h4v4h-2a2 2 0 0 0 2 2v2a4 4 0 0 1-4-4z"/></svg>
+        引用</a>
+    </nav>
+
+    <figure class="teaser card">
+      <a href="static/images/teaser.png?v=f1f3ef66" target="_blank" rel="noopener"><img src="static/images/teaser.png?v=f1f3ef66" width="2000" height="429"
+           alt="五台手风琴分别代表 Low、Medium、High、XHigh 和 Ultra 五档预算，对应 24、27、30、33 和 36 次层执行。重复执行的层越多，风箱的金色区域越大。"></a>
+    </figure>
+  </div>
+</header>
+
+<main id="main">
+<section aria-labelledby="h-abstract">
+  <div class="wrap">
+    <h2 id="h-abstract">摘要</h2>
+    <div class="abstract">
+      <p>为了适应不同的计算预算，部署语言模型时往往需要训练和维护多套权重。Accordion 用一个混合专家（MoE）Transformer 就能支持五档推理预算。最低档下，每层只执行一次。其余四档使用同一个固定的中间层窗口，分别将窗口的前 3、6、9 或 12 层再执行一次，两次执行共享权重。</p>
+      <p>预训练时，我们为每个全局批次从五档预算中等概率抽取一档。在 16 亿参数的实验中，我们还用等量的 token 为每档预算单独训练了专用模型。共享模型在各档预算下的验证损失都与对应的专用模型接近。随后，我们将预训练规模扩大到 5T token，并在监督微调（SFT）和强化学习（RL）阶段保留了全部五条执行路径。</p>
+      <p>从最低档提升至最高档，Base 模型的平均得分提高了 <strong>2.55 个百分点</strong>。最高档需要额外执行 12 层，中间档只需额外执行 6 层，就能获得上述增幅的 <strong>87%</strong>。在我们评测的模型中，Base 和 RL 各有多档预算位于性能与计算量的帕累托前沿。</p>
+    </div>
+    <div class="stack">
+      <figure class="result" id="frontier">
+        <figcaption>
+          <h3>模型性能与估算推理计算量</h3>
+          <p>我们将 37 项任务分为五类，对各类得分取等权平均，用这一指标比较 Base 与 11 个公开模型检查点。对于 RL，我们取 17 项对话基准的平均分，与 7 个公开的思考模型比较。RL 的五档预算均位于帕累托前沿，平均分从 70.76 升至 75.27。</p>
+        </figcaption>
+        <div class="frontier-grid">
+          <a class="chart-card" href="static/images/pareto_base.svg" target="_blank" rel="noopener"><img src="static/images/pareto_base.svg" width="550" height="434"
+               alt="Base 模型对比。随着主干网络每个 token 的估算计算量从 1.076 增至 1.614 GFLOPs，Accordion 的得分从 54.89 升至 57.45。"></a>
+          <a class="chart-card" href="static/images/pareto_rl.svg" target="_blank" rel="noopener"><img src="static/images/pareto_rl.svg" width="550" height="434"
+               alt="思考模型对比。Accordion RL 五档预算的平均分依次为 70.76、73.48、74.75、75.25 和 75.27，均位于帕累托前沿。"></a>
+        </div>
+        <p class="figure-note">虚线表示各计算预算下的最高分。计算量仅估算文本主干网络的开销，不含随序列长度变化的注意力开销。详见<a href="https://arxiv.org/pdf/2610.32492v2#page=2">论文图 2</a> 和 <a href="#runtime">H800 上的实测延迟</a>。</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-method">
+  <div class="wrap">
+    <h2 id="h-method">方法</h2>
+    <p class="lede"><strong><a href="https://arxiv.org/abs/2610.32492v2">v1.1</a> 有哪些变化？</strong>我们沿用 <a href="https://arxiv.org/abs/2610.32492v1">v1.0</a> 的架构和五档预算，从同一个已训练 3T token 的检查点继续训练。我们扩充了预训练和监督微调数据，并在强化学习阶段加入了人类偏好专家模型。</p>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>不同模型如何复用网络层</h3>
+          <p>Huginn 重复执行共享的核心模块，Ouro 重复执行整个网络，Loopie 则在每一层执行完后立即再执行一次。Accordion 只重复执行中间一段连续层的前缀。图中的虚线回路标出了预算增加时哪些层会加入这一前缀。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/execution_structures.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/execution_structures.png?v=20261203b" width="2000" height="938" loading="lazy"
+             alt="四种网络结构均从下往上执行。金色表示重复执行的层，蓝色表示只执行一次的层。无论选择哪档预算，Accordion 的起始层和末尾层都只执行一次。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>固定执行路径与门控层循环</h3>
+          <p>每档预算对应一条固定路径，重复执行中间窗口（第 7–18 层）的前 <i>k</i> 层。预训练和监督微调时，每个全局批次采样一档预算。专家模型的强化学习和蒸馏按提示词组分配预算。推理时，用户为整个请求选定一档预算。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/method.png?v=20261210a" target="_blank" rel="noopener"><img src="static/images/method.png?v=20261210a" width="2100" height="1750" loading="lazy"
+           alt="五条路径的等效深度从 24 层到 36 层不等。图中以第 12 层为例，展示两次执行如何共享权重，以及门控如何缩放第二次执行的更新量。预训练和监督微调时，所有计算节点使用同一档预算。推理时，同一请求的所有 token 走同一条路径。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>端到端训练流程</h3>
+          <p>五档推理预算贯穿整个训练过程。预训练共使用 5.0T token，其中通用预训练使用 3.0T，在 8K 上下文下进行的中期训练和退火共使用 1.8T，最后用 200B 将上下文扩展至 32K。监督微调在填充和重复采样前有 297.5B token。多领域强化学习完成后，我们将专家模型的参数分组合并，再按预算匹配教师与学生，进行多教师在线策略蒸馏（MOPD）。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/training_pipeline.png?v=20261210a" target="_blank" rel="noopener"><img src="static/images/training_pipeline.png?v=20261210a" width="1950" height="674" loading="lazy"
+             alt="训练分五个阶段。通用预训练在 8K 下使用 3.0T token，随后两个中期训练阶段和退火阶段在 8K 下各用 600B。再用 200B 将上下文扩展到 32K，得到 Accordion-v1.1-Base。在 32K 下用填充前的 297.5B token 做监督微调，得到 Accordion-v1.1-Instruct。强化学习阶段合并四个领域专家并进行 MOPD，得到 Accordion-v1.1-RL。"></a>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-design">
+  <div class="wrap">
+    <h2 id="h-design">为什么选用固定前缀？</h2>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>循环层的选择</h3>
+          <p>我们比较了八种选层策略。在启用循环的四档预算下，重复执行第 7–18 层中前 <i>k</i> 层的策略都取得了最低的验证损失。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/layer_selection.png?v=2d1f5fb5" target="_blank" rel="noopener"><img src="static/images/layer_selection.png?v=2d1f5fb5" width="2000" height="583" loading="lazy"
+             alt="柱状图比较了八种选层策略在 k = 0、3、6、9 和 12 时的验证损失。在所有启用循环的预算下，第 7–18 层的固定前缀策略损失最低。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>与各档专用模型的比较</h3>
+          <p>在使用 80B token 的架构实验中，我们比较了 16.1 亿参数的共享模型和用等量 token 训练的各档专用模型。每档预算下，两者的验证损失相差均不超过 0.0043 nat。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/specialists.png?v=3f52b016" target="_blank" rel="noopener"><img src="static/images/specialists.png?v=3f52b016" width="2000" height="792" loading="lazy"
+             alt="验证损失随循环预算的变化。训练 token 数相同时，Accordion 的损失接近各档专用模型，低于另外两种训练方案。右图比较训练浮点运算量相同时的结果。"></a>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-pretrain">
+  <div class="wrap">
+    <h2 id="h-pretrain">预训练结果</h2>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>与公开模型的比较</h3>
+          <p>在上下文长度扩展至 32K 的检查点上，五类任务的平均分从 <i>k</i> = 0 时的 54.89 升至 <i>k</i> = 12 时的 57.45。使用未四舍五入的分数计算，配对增幅为 2.55 分（95% 置信区间为 2.14–2.97 分）。当 <i>k</i> = 6 时，Accordion 得分比 Qwen3-1.7B 高 3.56 分，每个 token 的估算计算量低 52%。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/base_comparison.png?v=e94c0899" target="_blank" rel="noopener"><img src="static/images/base_comparison.png?v=e94c0899" width="2800" height="2514" loading="lazy"
+             alt="六幅子图分别比较 Accordion-v1.1-Base 五档预算与 11 个公开 Base 模型的总分和五类任务得分。从最低档到最高档，五类任务的得分均有提升。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>增加推理深度对 37 项基准的影响</h3>
+          <p>与 <i>k</i> = 0 相比，<i>k</i> = 12 时有 34 项任务的得分提高，其中代码类的平均增幅最大。部分任务在较低预算下就达到了最高分，例如 MATH500 在 <i>k</i> = 9 时表现最好。热力图使用未四舍五入的分数，† 标出的任务仅计入完整的 37 项任务汇总。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/base_gains.png" target="_blank" rel="noopener"><img src="static/images/base_gains.png" width="2048" height="1517" loading="lazy"
+             alt="热力图显示 k = 3、6、9 和 12 时各项得分的变化，单位为百分点。k = 12 时，MBPP 提高了 6.2 个百分点，GSM8K 提高了 5.4 个百分点。"></a>
+      </figure>
+      <details class="rl-scores">
+        <summary>查看 Base 模型在全部 37 项基准上的详细得分</summary>
+        <p id="base-table-note">我们采用统一的评测流程，将 Accordion-v1.1-Base（5.0T token，32K 上下文）与 37 项任务综合得分排名前五的公开 Base 模型，以及计算量相近的 MobileMoE-L 进行比较。粗体表示每行的最高分，† 标出的任务仅计入完整的 37 项任务汇总。</p>
+        <div class="table-wrap" role="region" aria-label="可横向滚动的 Base 模型评测结果" tabindex="0">
+          <table aria-label="Base 模型基准得分" aria-describedby="base-table-note">
+            <thead><tr><th scope="col">基准测试</th><th scope="col">k = 0</th><th scope="col">k = 3</th><th scope="col">k = 6</th><th scope="col">k = 9</th><th scope="col">k = 12</th><th scope="col">Granite-H Tiny</th><th scope="col">Ouro 1.4B</th><th scope="col">Ministral 3 3B</th><th scope="col">Qwen3 1.7B</th><th scope="col">SmolLM3 3B</th><th scope="col">MobileMoE-L</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">GFLOPs/token</th><td>1.08</td><td>1.21</td><td>1.34</td><td>1.48</td><td>1.61</td><td>2.62</td><td>9.87</td><td>6.05</td><td>2.82</td><td>5.62</td><td>1.51</td></tr>
+            <tr class="group-row"><th colspan="12">知识与问答</th></tr>
+            <tr><th scope="row">MMLU</th><td>61.2</td><td>63.1</td><td>63.8</td><td>63.9</td><td>64.1</td><td>66.2</td><td>67.5</td><td><b>71.2</b></td><td>62.7</td><td>61.5</td><td>59.6</td></tr>
+            <tr><th scope="row">TriviaQA</th><td>49.3</td><td>49.2</td><td>49.5</td><td>49.3</td><td>49.4</td><td><b>62.4</b></td><td>43.8</td><td>56.2</td><td>36.3</td><td>58.0</td><td>58.2</td></tr>
+            <tr><th scope="row">Natural Questions</th><td>20.1</td><td>20.7</td><td>20.6</td><td>20.3</td><td>20.3</td><td>26.2</td><td>17.2</td><td>19.5</td><td>13.8</td><td>20.5</td><td><b>26.6</b></td></tr>
+            <tr><th scope="row">SciQ</th><td>95.5</td><td>95.6</td><td>95.4</td><td>95.6</td><td>95.8</td><td><b>96.6</b></td><td>95.8</td><td>96.5</td><td>96.1</td><td>95.4</td><td>96.5</td></tr>
+            <tr><th scope="row">MMLU（完形填空）†</th><td>45.5</td><td>46.1</td><td>46.4</td><td>46.6</td><td>46.5</td><td>47.9</td><td>45.1</td><td><b>49.3</b></td><td>43.5</td><td>45.7</td><td>45.4</td></tr>
+            <tr><th scope="row">MMLU-Pro†</th><td>35.8</td><td>37.6</td><td>39.0</td><td>39.3</td><td>39.5</td><td>35.3</td><td><b>48.9</b></td><td>43.3</td><td>37.5</td><td>35.2</td><td>26.2</td></tr>
+            <tr><th scope="row">DROP</th><td>32.6</td><td>34.8</td><td>36.5</td><td>37.1</td><td>37.2</td><td>35.5</td><td>33.0</td><td><b>37.5</b></td><td>33.8</td><td>31.5</td><td>18.3</td></tr>
+            <tr><th scope="row">SQuAD</th><td>58.1</td><td>58.1</td><td>58.3</td><td>57.9</td><td>58.0</td><td>56.5</td><td>57.1</td><td><b>60.9</b></td><td>59.3</td><td>60.2</td><td>48.8</td></tr>
+            <tr><th scope="row">CoQA</th><td>78.5</td><td>79.8</td><td>80.3</td><td>80.5</td><td>80.3</td><td>79.1</td><td>81.5</td><td><b>82.0</b></td><td>79.1</td><td>79.5</td><td>75.1</td></tr>
+            <tr><th scope="row">RACE</th><td>39.0</td><td>38.3</td><td>39.2</td><td>38.6</td><td>38.9</td><td>38.6</td><td>38.3</td><td>38.9</td><td><b>39.5</b></td><td>38.4</td><td>36.3</td></tr>
+            <tr><th scope="row">LAMBADA</th><td>63.7</td><td>64.6</td><td>65.0</td><td>65.3</td><td>65.0</td><td>62.5</td><td>65.1</td><td>67.0</td><td>63.1</td><td><b>69.6</b></td><td>67.4</td></tr>
+            <tr class="group-row"><th colspan="12">常识</th></tr>
+            <tr><th scope="row">ARC-C</th><td>56.7</td><td>58.3</td><td>58.0</td><td>59.2</td><td>59.3</td><td>62.0</td><td>60.0</td><td><b>64.6</b></td><td>55.4</td><td>59.6</td><td>56.9</td></tr>
+            <tr><th scope="row">ARC-E</th><td>82.7</td><td>83.0</td><td>83.8</td><td>83.7</td><td>83.9</td><td>84.8</td><td>84.0</td><td><b>87.3</b></td><td>82.2</td><td>83.5</td><td>82.7</td></tr>
+            <tr><th scope="row">CommonsenseQA</th><td>64.8</td><td>65.7</td><td>67.6</td><td>67.2</td><td>67.4</td><td>77.1</td><td>77.0</td><td><b>78.6</b></td><td>75.6</td><td>70.5</td><td>66.3</td></tr>
+            <tr><th scope="row">HellaSwag</th><td>73.7</td><td>74.4</td><td>74.9</td><td>75.1</td><td>75.0</td><td><b>79.0</b></td><td>74.4</td><td>75.6</td><td>67.1</td><td>77.2</td><td>75.6</td></tr>
+            <tr><th scope="row">WinoGrande</th><td>66.9</td><td>69.1</td><td>69.8</td><td>70.3</td><td>69.6</td><td><b>74.6</b></td><td>70.8</td><td>72.4</td><td>66.1</td><td>73.6</td><td>69.5</td></tr>
+            <tr><th scope="row">OpenBookQA</th><td>40.6</td><td>42.4</td><td>41.8</td><td>42.2</td><td>42.2</td><td>41.8</td><td>41.4</td><td>41.4</td><td>38.4</td><td><b>45.0</b></td><td>42.6</td></tr>
+            <tr><th scope="row">BoolQ</th><td>72.3</td><td>72.6</td><td>71.7</td><td>71.9</td><td>71.7</td><td>77.6</td><td>79.9</td><td><b>81.7</b></td><td>78.9</td><td>80.3</td><td>75.8</td></tr>
+            <tr><th scope="row">PIQA</th><td>78.2</td><td>78.7</td><td>78.3</td><td>78.2</td><td>78.4</td><td><b>80.0</b></td><td>78.6</td><td>79.2</td><td>75.8</td><td>78.7</td><td>79.8</td></tr>
+            <tr><th scope="row">Social IQa</th><td>48.4</td><td>49.7</td><td>50.1</td><td>50.3</td><td>50.2</td><td>53.3</td><td>42.9</td><td>47.4</td><td>48.5</td><td>46.7</td><td><b>53.8</b></td></tr>
+            <tr class="group-row"><th colspan="12">推理</th></tr>
+            <tr><th scope="row">BBH</th><td>59.0</td><td>63.1</td><td>63.2</td><td>63.3</td><td>63.1</td><td>60.3</td><td>70.8</td><td><b>71.1</b></td><td>53.3</td><td>60.4</td><td>42.2</td></tr>
+            <tr><th scope="row">MuSR</th><td>38.6</td><td>41.3</td><td>42.5</td><td>41.8</td><td>42.3</td><td>40.9</td><td>39.0</td><td><b>44.8</b></td><td>44.3</td><td>41.7</td><td>34.8</td></tr>
+            <tr><th scope="row">AGIEval-en</th><td>29.1</td><td>29.1</td><td>30.1</td><td>30.5</td><td>30.5</td><td><b>36.5</b></td><td>34.9</td><td>35.6</td><td>32.5</td><td>29.8</td><td>29.5</td></tr>
+            <tr class="group-row"><th colspan="12">数学</th></tr>
+            <tr><th scope="row">GSM8K</th><td>66.1</td><td>70.4</td><td>73.1</td><td>71.8</td><td>71.5</td><td>71.3</td><td><b>78.6</b></td><td>73.2</td><td>71.3</td><td>68.0</td><td>57.4</td></tr>
+            <tr><th scope="row">MATH (5,000)</th><td>49.6</td><td>50.7</td><td>51.7</td><td>51.8</td><td>51.6</td><td>45.9</td><td><b>71.4</b></td><td>42.3</td><td>41.2</td><td>43.0</td><td>37.6</td></tr>
+            <tr><th scope="row">MATH500†</th><td>46.2</td><td>47.2</td><td>51.0</td><td>53.4</td><td>50.4</td><td>45.6</td><td><b>71.6</b></td><td>39.8</td><td>42.0</td><td>40.2</td><td>36.2</td></tr>
+            <tr><th scope="row">GSM8K-Platinum</th><td>73.8</td><td>77.3</td><td>77.8</td><td>77.8</td><td>78.0</td><td>74.4</td><td><b>80.9</b></td><td>75.7</td><td>75.8</td><td>72.0</td><td>55.7</td></tr>
+            <tr><th scope="row">GSM-Plus-mini</th><td>47.9</td><td>49.8</td><td>52.7</td><td>53.4</td><td>53.4</td><td>48.5</td><td><b>54.9</b></td><td>50.2</td><td>50.4</td><td>45.7</td><td>42.7</td></tr>
+            <tr><th scope="row">MathQA</th><td>51.7</td><td>51.9</td><td><b>52.0</b></td><td>51.9</td><td>51.9</td><td>51.9</td><td>49.8</td><td>43.6</td><td>45.2</td><td>45.7</td><td>50.9</td></tr>
+            <tr><th scope="row">多位数算术</th><td>97.5</td><td>98.0</td><td>97.7</td><td>97.7</td><td>97.7</td><td>97.1</td><td><b>98.4</b></td><td>92.8</td><td>95.3</td><td>90.4</td><td>95.4</td></tr>
+            <tr><th scope="row">ASDiv</th><td>81.8</td><td>84.0</td><td>85.3</td><td>83.2</td><td>83.8</td><td>86.1</td><td><b>89.0</b></td><td>86.7</td><td>70.0</td><td>84.2</td><td>75.1</td></tr>
+            <tr class="group-row"><th colspan="12">代码</th></tr>
+            <tr><th scope="row">HumanEval</th><td>61.6</td><td>56.7</td><td>59.2</td><td>57.3</td><td>63.4</td><td><b>72.0</b></td><td>48.17</td><td>41.5</td><td>51.2</td><td>36.6</td><td>47.0</td></tr>
+            <tr><th scope="row">HumanEval+</th><td>57.3</td><td>53.1</td><td>54.9</td><td>53.7</td><td>58.5</td><td><b>67.7</b></td><td>45.73</td><td>36.0</td><td>44.5</td><td>30.5</td><td>40.2</td></tr>
+            <tr><th scope="row">MBPP</th><td>52.6</td><td>56.6</td><td>58.0</td><td>58.0</td><td>58.8</td><td><b>62.6</b></td><td>58.0</td><td>54.6</td><td>55.6</td><td>49.8</td><td>45.8</td></tr>
+            <tr><th scope="row">MBPP+</th><td>70.1</td><td>70.4</td><td>73.8</td><td>75.1</td><td>74.9</td><td><b>80.2</b></td><td>76.7</td><td>71.4</td><td>70.6</td><td>65.1</td><td>62.7</td></tr>
+            <tr><th scope="row">CRUXEval 输出</th><td>24.6</td><td>27.4</td><td>27.9</td><td>27.8</td><td><b>28.1</b></td><td>27.9</td><td>27.5</td><td>25.1</td><td>21.8</td><td>22.0</td><td>21.1</td></tr>
+            <tr><th scope="row">CRUXEval 输入</th><td>35.8</td><td>40.3</td><td>41.1</td><td>41.6</td><td>41.3</td><td>40.9</td><td><b>41.8</b></td><td>41.6</td><td>34.3</td><td>35.4</td><td>29.1</td></tr>
+            <tr class="total-row"><th scope="row">综合得分</th><td>54.89</td><td>56.16</td><td>57.11</td><td>57.11</td><td>57.45</td><td><b>58.93</b></td><td>58.76</td><td>56.99</td><td>53.55</td><td>53.49</td><td>50.13</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <figure class="result">
+        <figcaption>
+          <h3>更深的执行路径从何时开始带来收益？</h3>
+          <p>从 1T 到 5T token 的每个检查点上，四条启用循环的路径在 18 项核心任务上的综合得分都高于无循环路径。<i>k</i> = 12 时，增幅在 1.53 至 3.50 分之间。这组实验将 MATH 的生成长度上限设为 256 个 token，完整的 37 项评测则允许生成 4,096 个 token。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/training_progression.png" target="_blank" rel="noopener"><img src="static/images/training_progression.png" width="1872" height="797" loading="lazy"
+             alt="七个检查点上五档预算的绝对得分及相对 k = 0 的增幅。训练到 5T token 时，最高档比最低档高 2.76 分。"></a>
+      </figure>
+      <figure class="result" id="runtime">
+        <figcaption>
+          <h3>模型性能与推理开销</h3>
+          <p>中间档可获得 Base 模型全部得分增幅的 87%。我们用 Accordion v1.0 RL 的权重在 H800 上测试了六种工作负载。该版本的架构、循环窗口和 KV 缓存布局均与 v1.1 相同。相较于 <i>k</i> = 0，每生成一个 token 的耗时在 <i>k</i> = 6 时增加了 21%–24%，在 <i>k</i> = 12 时增加了 39%–50%。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/quality_latency.png?v=c55ed49b" target="_blank" rel="noopener"><img src="static/images/quality_latency.png?v=c55ed49b" width="2000" height="677" loading="lazy"
+             alt="四幅子图结合了 Accordion-v1.1-Base 的得分与相同架构的 Accordion v1.0 RL 的独立测速结果。提示词长度为 8K、16K 和 32K，批量大小为 1 和 8。图中展示了各档预算下的得分与单个输出 token 耗时、首个 token 延迟、解码吞吐量及显存峰值。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>长上下文表现</h3>
+          <p>在 13 项 RULER 任务上，Base 的预算从 <i>k</i> = 0 提高到 12 后，4K、8K、16K 和 32K 上下文下的平均分分别提高了 2.35、2.42、6.43 和 4.93 分。在 32K 下，中间档得分最高（62.56）。经过后训练，RL 模型在四种上下文长度下的得分均随深度增加而提高，但在每档预算下都低于同档的 SFT 模型。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/long_context.png?v=20261203b" target="_blank" rel="noopener"><img src="static/images/long_context.png?v=20261203b" width="2000" height="692" loading="lazy"
+             alt="四种上下文长度下的 RULER 得分、相对无循环路径的配对增幅及 95% 置信区间。在每种长度下，启用循环的四档预算均提高了平均分。"></a>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-post">
+  <div class="wrap">
+    <h2 id="h-post">后训练结果</h2>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>相同预算下的 SFT 与 RL 对比</h3>
+          <p>在全部 17 项对话基准上，RL 模型的五档平均分都高于 SFT 模型。提升最大的两项是 IFBench（+22.93 分）和 IFEval（+14.53 分）。最优预算因任务而异。IFBench 在 <i>k</i> = 6 时得分最高，LiveCodeBench 和 MATH500 在 <i>k</i> = 9 时表现最好，两项 AIME 测试则都在 <i>k</i> = 12 时达到最高分。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/sft_rl_budgets.png" target="_blank" rel="noopener"><img src="static/images/sft_rl_budgets.png" width="2115" height="1094" loading="lazy"
+             alt="实线表示 RL，虚线表示 Instruct。15 幅子图涵盖 10 项主要任务，以及其余任务中 RL 平均增幅最大的 5 项。各子图的纵轴刻度相互独立。"></a>
+      </figure>
+      <div class="result">
+        <h3>Instruct 与公开指令模型的比较</h3>
+        <p>Accordion-v1.1-Instruct 会生成推理过程。<i>k</i> = 12 时，它在全部 17 项任务上的得分都超过了参与比较的 5 个未提供思考模式的公开指令模型。将 <i>k</i> 从 0 增至 12 后，AIME 2025 和 LiveCodeBench 的得分分别提高了 10.4 分和 8.4 分。</p>
+      </div>
+      <figure class="result">
+        <figcaption>
+          <h3>RL 与公开思考模型的比较</h3>
+          <p>在 IFEval 和 IFBench 上，Accordion-v1.1-RL 的每档预算都超过了全部 7 个对比思考模型。当 <i>k</i> = 12 时，它在 17 项任务中的 10 项上领先所有对比模型。与 Loopie-6B-A0.6B-preview 相比，无论 <i>k</i> = 0 还是 12，它都有 15 项得分更高。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/post_comparison.png?v=162c304b" target="_blank" rel="noopener"><img src="static/images/post_comparison.png?v=162c304b" width="2800" height="2745" loading="lazy"
+             alt="15 幅基准测试子图按三行五列排列，每幅图的分数轴独立。蓝色表示 Accordion RL 的五档预算，灰色表示 7 个公开思考模型，包括两种规模的 Qwen3 和 Loopie 6B。"></a>
+      </figure>
+      <div class="result">
+        <h3>评测与模型选择</h3>
+        <p>我们在选择学生模型检查点时参考了表中前 10 项基准的结果，其中包括两项 AIME 测试。其余 7 项未参与选择。在这 7 项任务上，各档预算下 RL 的得分都高于同档 SFT。上面两张图均展示了 10 项主要任务，以及其余任务中 RL 平均增幅最大的 5 项。</p>
+        <p>我们使用统一的答案提取方法，报告完整评测集上的结果。<a href="https://arxiv.org/pdf/2610.32492v2#page=40">论文附录 C.4</a> 给出了评测数据与训练数据的重叠情况，以及剔除重叠样本后得分的变化。预训练数据检查涵盖了 3T token 之后可获取的数据分片。后训练的敏感性分析沿用了早期的答案提取方法。</p>
+      </div>
+      <details class="rl-scores">
+        <summary>查看 Accordion 与 12 个公开模型在全部 17 项基准上的得分</summary>
+        <p id="rl-table-note">得分（%）来自论文表 8 和表 10。前 10 列为主要基准，后 7 列为未参与学生模型检查点选择的任务。</p>
+        <div class="table-wrap" role="region" aria-label="可横向滚动的后训练评测结果" tabindex="0">
+          <table aria-label="后训练基准得分" aria-describedby="rl-table-note">
+            <thead><tr><th scope="col">模型</th><th scope="col">IFEval</th><th scope="col">IFBench</th><th scope="col">MMLU-Redux</th><th scope="col">GSM8K</th><th scope="col">MATH500</th><th scope="col">AIME 2024</th><th scope="col">AIME 2025</th><th scope="col">HumanEval+</th><th scope="col">MBPP+</th><th scope="col">LiveCodeBench</th><th scope="col">MMLU-Pro</th><th scope="col">GPQA Diamond</th><th scope="col">BBH</th><th scope="col">MuSR</th><th scope="col">CRUXEval-I</th><th scope="col">CRUXEval-O</th><th scope="col">DROP (F1)</th></tr></thead>
+            <tbody>
+            <tr class="group-row"><th colspan="18">Accordion-v1.1-RL（同一检查点的五档预算）</th></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 0)</th><td>89.09</td><td>52.00</td><td>79.38</td><td>92.95</td><td>92.60</td><td>66.25</td><td>56.88</td><td>87.80</td><td>74.87</td><td>46.04</td><td>59.96</td><td>46.53</td><td>76.49</td><td>56.75</td><td>74.50</td><td>79.38</td><td>71.44</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 3)</th><td>90.57</td><td>56.67</td><td>80.71</td><td>93.33</td><td>92.80</td><td>69.38</td><td>63.54</td><td>87.80</td><td>77.78</td><td>49.56</td><td>62.06</td><td>52.90</td><td>78.79</td><td>59.52</td><td>76.25</td><td>83.50</td><td>73.96</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 6)</th><td>90.76</td><td>58.00</td><td>81.91</td><td>93.48</td><td>94.00</td><td>73.33</td><td>66.46</td><td>92.07</td><td>76.98</td><td>55.95</td><td>63.76</td><td>52.34</td><td>80.68</td><td>59.79</td><td>72.63</td><td>84.50</td><td>74.04</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 9)</th><td>91.13</td><td>56.67</td><td>82.12</td><td>93.40</td><td>94.80</td><td>73.54</td><td>67.50</td><td>90.24</td><td>77.51</td><td>56.17</td><td>64.01</td><td>53.91</td><td>80.80</td><td>61.24</td><td>75.75</td><td>85.75</td><td>74.76</td></tr>
+            <tr><th scope="row">Accordion-v1.1-RL (k = 12)</th><td>91.68</td><td>56.33</td><td>81.71</td><td>93.86</td><td>94.40</td><td>75.63</td><td>69.79</td><td>92.68</td><td>78.04</td><td>52.86</td><td>64.16</td><td>52.40</td><td>80.88</td><td>61.64</td><td>72.75</td><td>85.38</td><td>75.38</td></tr>
+            <tr class="group-row"><th colspan="18">Accordion-v1.1-Instruct（同一检查点的五档预算）</th></tr>
+            <tr><th scope="row">Accordion-v1.1-Instruct (k = 0)</th><td>77.26</td><td>33.33</td><td>75.72</td><td>91.51</td><td>89.60</td><td>63.13</td><td>50.21</td><td>89.02</td><td>74.60</td><td>41.19</td><td>53.45</td><td>41.98</td><td>70.70</td><td>49.87</td><td>66.63</td><td>73.00</td><td>67.66</td></tr>
+            <tr><th scope="row">Accordion-v1.1-Instruct (k = 3)</th><td>74.68</td><td>35.00</td><td>78.12</td><td>92.95</td><td>91.60</td><td>67.92</td><td>56.25</td><td>86.59</td><td>76.19</td><td>45.37</td><td>56.57</td><td>46.91</td><td>74.00</td><td>50.13</td><td>67.63</td><td>77.50</td><td>67.81</td></tr>
+            <tr><th scope="row">Accordion-v1.1-Instruct (k = 6)</th><td>76.89</td><td>34.67</td><td>78.71</td><td>93.71</td><td>92.80</td><td>69.38</td><td>57.50</td><td>89.63</td><td>76.98</td><td>48.46</td><td>58.19</td><td>48.30</td><td>76.35</td><td>55.42</td><td>68.50</td><td>78.25</td><td>68.79</td></tr>
+            <tr><th scope="row">Accordion-v1.1-Instruct (k = 9)</th><td>75.60</td><td>30.00</td><td>79.32</td><td>93.78</td><td>92.40</td><td>68.75</td><td>64.38</td><td>85.37</td><td>74.07</td><td>46.92</td><td>58.56</td><td>47.85</td><td>75.98</td><td>53.04</td><td>67.88</td><td>78.88</td><td>68.85</td></tr>
+            <tr><th scope="row">Accordion-v1.1-Instruct (k = 12)</th><td>76.16</td><td>32.00</td><td>79.21</td><td>93.48</td><td>92.00</td><td>69.79</td><td>60.63</td><td>90.24</td><td>75.93</td><td>49.56</td><td>58.05</td><td>50.63</td><td>76.39</td><td>55.03</td><td>68.50</td><td>79.50</td><td>69.51</td></tr>
+            <tr class="group-row"><th colspan="18">公开思考模型（统一评测流程）</th></tr>
+            <tr><th scope="row">Loopie-6B-A0.6B-preview</th><td>79.48</td><td>37.67</td><td>81.74</td><td>93.93</td><td>90.00</td><td>62.71</td><td>47.50</td><td>67.07</td><td>69.58</td><td>27.09</td><td>58.98</td><td>40.03</td><td>74.52</td><td>45.50</td><td>48.38</td><td>68.38</td><td>67.43</td></tr>
+            <tr><th scope="row">Qwen3 0.6B（思考模式）</th><td>62.85</td><td>19.67</td><td>57.69</td><td>79.45</td><td>72.80</td><td>12.08</td><td>16.25</td><td>46.34</td><td>43.65</td><td>15.42</td><td>36.55</td><td>24.37</td><td>52.00</td><td>47.75</td><td>34.75</td><td>42.88</td><td>41.75</td></tr>
+            <tr><th scope="row">Qwen3 1.7B（思考模式）</th><td>71.35</td><td>22.67</td><td>74.90</td><td>90.14</td><td>89.20</td><td>44.58</td><td>34.58</td><td>79.88</td><td>70.90</td><td>32.16</td><td>54.69</td><td>38.64</td><td>71.08</td><td>56.88</td><td>78.38</td><td>77.13</td><td>49.07</td></tr>
+            <tr><th scope="row">Ouro 1.4B（思考模式）</th><td>48.24</td><td>16.00</td><td>77.62</td><td>92.42</td><td>91.20</td><td>52.08</td><td>41.25</td><td>85.98</td><td>75.40</td><td>42.95</td><td>59.23</td><td>37.44</td><td>69.93</td><td>58.60</td><td>61.88</td><td>77.63</td><td>57.32</td></tr>
+            <tr><th scope="row">Ministral 3 3B（推理模式）</th><td>63.77</td><td>22.33</td><td>72.87</td><td>90.60</td><td>75.00</td><td>33.96</td><td>31.46</td><td>84.15</td><td>67.72</td><td>39.87</td><td>46.53</td><td>27.97</td><td>65.89</td><td>58.86</td><td>78.75</td><td>78.88</td><td>57.06</td></tr>
+            <tr><th scope="row">SmolLM3 3B（思考模式）</th><td>62.29</td><td>15.00</td><td>74.88</td><td>92.27</td><td>89.20</td><td>44.58</td><td>36.46</td><td>81.71</td><td>70.37</td><td>31.28</td><td>53.34</td><td>41.54</td><td>68.94</td><td>50.53</td><td>54.50</td><td>70.63</td><td>49.51</td></tr>
+            <tr><th scope="row">LFM3 1.7B（思考模式）</th><td>86.32</td><td>48.33</td><td>80.66</td><td>93.25</td><td>94.20</td><td>76.25</td><td>68.96</td><td>91.46</td><td>79.37</td><td>50.00</td><td>62.30</td><td>63.76</td><td>78.90</td><td>60.32</td><td>93.25</td><td>91.50</td><td>73.23</td></tr>
+            <tr class="group-row"><th colspan="18">无思考模式的公开指令模型</th></tr>
+            <tr><th scope="row">Granite-H Tiny</th><td>73.94</td><td>16.00</td><td>70.58</td><td>85.29</td><td>67.20</td><td>4.17</td><td>6.04</td><td>71.95</td><td>68.25</td><td>18.72</td><td>42.99</td><td>30.81</td><td>55.68</td><td>53.04</td><td>57.50</td><td>63.75</td><td>36.39</td></tr>
+            <tr><th scope="row">Ministral 3 3B（指令版）</th><td>46.58</td><td>19.33</td><td>73.43</td><td>81.58</td><td>62.00</td><td>10.21</td><td>12.08</td><td>51.22</td><td>52.12</td><td>12.78</td><td>50.37</td><td>36.43</td><td>57.64</td><td>52.25</td><td>38.75</td><td>50.50</td><td>46.82</td></tr>
+            <tr><th scope="row">Granite 4.0 1B (1.6B)</th><td>74.31</td><td>19.33</td><td>58.57</td><td>71.57</td><td>48.60</td><td>2.92</td><td>1.46</td><td>57.32</td><td>63.23</td><td>4.85</td><td>32.71</td><td>26.83</td><td>48.52</td><td>47.35</td><td>48.88</td><td>50.00</td><td>56.98</td></tr>
+            <tr><th scope="row">Kanana 1.5 2.1B（指令版）</th><td>61.18</td><td>23.33</td><td>58.89</td><td>81.35</td><td>59.60</td><td>5.21</td><td>5.63</td><td>60.98</td><td>65.08</td><td>14.10</td><td>29.31</td><td>22.85</td><td>43.93</td><td>44.58</td><td>45.63</td><td>43.00</td><td>39.50</td></tr>
+            <tr><th scope="row">Nemotron-H 4B（指令版）</th><td>68.76</td><td>22.67</td><td>71.73</td><td>91.81</td><td>78.60</td><td>9.79</td><td>9.58</td><td>68.90</td><td>69.31</td><td>17.40</td><td>43.71</td><td>33.40</td><td>53.28</td><td>50.00</td><td>48.00</td><td>61.13</td><td>37.96</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details class="rl-scores">
+        <summary>查看论文对比范围之外的五种配置的补充结果</summary>
+        <p id="extra-table-note">补充实验使用相同的 17 项基准，涵盖 4 个关闭思考模式的模型和 OLMoE 的 SFT 检查点。论文中的对比模型组和帕累托前沿图均未纳入这些配置。</p>
+        <div class="table-wrap" role="region" aria-label="后训练补充评测结果" tabindex="0">
+          <table aria-label="补充配置" aria-describedby="extra-table-note">
+            <thead><tr><th scope="col">模型</th><th scope="col">IFEval</th><th scope="col">IFBench</th><th scope="col">MMLU-Redux</th><th scope="col">GSM8K</th><th scope="col">MATH500</th><th scope="col">AIME 2024</th><th scope="col">AIME 2025</th><th scope="col">HumanEval+</th><th scope="col">MBPP+</th><th scope="col">LiveCodeBench</th><th scope="col">MMLU-Pro</th><th scope="col">GPQA Diamond</th><th scope="col">BBH</th><th scope="col">MuSR</th><th scope="col">CRUXEval-I</th><th scope="col">CRUXEval-O</th><th scope="col">DROP (F1)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Qwen3 0.6B（关闭思考）</th><td>54.71</td><td>18.00</td><td>49.62</td><td>58.83</td><td>49.80</td><td>1.88</td><td>3.33</td><td>31.71</td><td>22.49</td><td>8.37</td><td>26.37</td><td>24.12</td><td>34.50</td><td>42.86</td><td>43.13</td><td>35.38</td><td>15.41</td></tr>
+            <tr><th scope="row">Qwen3 1.7B（关闭思考）</th><td>68.58</td><td>18.33</td><td>67.80</td><td>81.20</td><td>74.80</td><td>13.33</td><td>8.75</td><td>59.76</td><td>56.61</td><td>13.88</td><td>45.23</td><td>30.43</td><td>57.21</td><td>51.59</td><td>61.13</td><td>59.75</td><td>29.12</td></tr>
+            <tr><th scope="row">SmolLM3 3B（关闭思考）</th><td>68.95</td><td>16.67</td><td>68.41</td><td>84.46</td><td>73.80</td><td>7.92</td><td>11.67</td><td>62.20</td><td>61.90</td><td>15.42</td><td>45.06</td><td>31.38</td><td>52.80</td><td>48.68</td><td>50.63</td><td>56.13</td><td>39.48</td></tr>
+            <tr><th scope="row">LFM3 1.7B（关闭思考）</th><td>79.67</td><td>29.00</td><td>78.33</td><td>92.34</td><td>94.60</td><td>78.96</td><td>70.63</td><td>78.05</td><td>69.58</td><td>44.71</td><td>63.31</td><td>64.71</td><td>79.00</td><td>62.17</td><td>92.38</td><td>91.88</td><td>78.01</td></tr>
+            <tr><th scope="row">OLMoE SFT</th><td>55.64</td><td>16.67</td><td>49.83</td><td>35.86</td><td>13.60</td><td>0.21</td><td>0.21</td><td>33.54</td><td>33.60</td><td>1.76</td><td>15.92</td><td>19.57</td><td>18.71</td><td>42.06</td><td>13.63</td><td>16.75</td><td>17.88</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-mechanism" id="mechanism">
+  <div class="wrap">
+    <h2 id="h-mechanism">层循环的机制分析</h2>
+    <p class="lede">同一层用相同的权重执行两次，会发生什么变化？我们在 <i>k</i> = 12 时，用 1,800 篇留出的评测文档分析了 Accordion-v1.1-Base。网页文本、数学和代码各占三分之一。</p>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>输入变化如何影响专家选择</h3>
+          <p>路由器每次选出 8 个专家。两次执行选出的专家中，第 9 层平均只有 1.40 个重合，第 11 层为 1.54 个。输入变化是专家切换的主要原因。在第 9 层，强制第二次执行沿用第一次选出的专家，对预测效果的损害几乎与直接移除第二次 MoE 更新一样大。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/expert_routing.png?v=82c611d2" target="_blank" rel="noopener"><img src="static/images/expert_routing.png?v=82c611d2" width="2000" height="680" loading="lazy"
+             alt="三幅子图分别比较两次执行选中相同专家的数量、各层的重合度分布，以及强制沿用第一次选出的专家时损失的增幅。"></a>
+      </figure>
+      <figure class="result">
+        <figcaption>
+          <h3>残差更新如何变化</h3>
+          <p>在第 7–12 层，第二次 MoE 更新的幅度与第一次相近，方向却几乎与第一次正交。相比之下，两次执行的残差流本身在方向上高度一致，整个循环窗口内的余弦相似度均高于 0.956。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/residual_updates.png" target="_blank" rel="noopener"><img src="static/images/residual_updates.png" width="2007" height="648" loading="lazy"
+             alt="逐层展示注意力、MoE 和残差流在第二次与第一次执行时的更新范数之比，以及两次执行之间的余弦相似度。"></a>
+      </figure>
+      <div class="result">
+        <h3>循环层之间的相互作用</h3>
+        <p>同时移除第 7–9 层的第二次更新，每个 token 的负对数似然（NLL）增加 8.58 millinats。若逐层单独移除，三次增幅之和为 25.56 millinats。我们测试了四组相邻的三层组合，联合移除的影响仅为各层单独移除影响之和的 15%–34%。对于四组间隔选取的三层组合，这一比例为 96%–104%。</p>
+        <div class="table-wrap" role="region" aria-label="论文表 11 中对第二次执行的干预实验" tabindex="0">
+          <table class="models interventions" aria-describedby="interaction-note">
+            <thead><tr><th scope="col">层号</th><th scope="col" class="num">单层增幅之和</th><th scope="col" class="num">联合增幅</th><th scope="col" class="num">比值</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">相邻 · 7–9</th><td class="num">25.56</td><td class="num">8.58</td><td class="num">0.34</td></tr>
+              <tr><th scope="row">相邻 · 10–12</th><td class="num">22.21</td><td class="num">4.13</td><td class="num">0.19</td></tr>
+              <tr><th scope="row">相邻 · 13–15</th><td class="num">8.79</td><td class="num">1.34</td><td class="num">0.15</td></tr>
+              <tr><th scope="row">相邻 · 16–18</th><td class="num">1.14</td><td class="num">0.26</td><td class="num">0.22</td></tr>
+              <tr><th scope="row">间隔 · 7, 11, 15</th><td class="num">18.82</td><td class="num">18.35</td><td class="num">0.97</td></tr>
+              <tr><th scope="row">间隔 · 8, 12, 16</th><td class="num">15.82</td><td class="num">16.42</td><td class="num">1.04</td></tr>
+              <tr><th scope="row">间隔 · 9, 13, 17</th><td class="num">12.44</td><td class="num">12.26</td><td class="num">0.99</td></tr>
+              <tr><th scope="row">间隔 · 10, 14, 18</th><td class="num">10.61</td><td class="num">10.16</td><td class="num">0.96</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="figure-note" id="interaction-note">论文表 11。每次干预只移除第二次执行时的注意力和 MoE 更新，保留第一次执行。NLL 增幅的单位为 millinats/token。最后一列为联合增幅与单层增幅之和的比值。由于两组实验选取的层不同，无法单独确定层间距离的影响。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-data" id="data">
+  <div class="wrap">
+    <h2 id="h-data">训练数据与阶段配比</h2>
+    <p><a href="static/accordion_v11_evidence.json" download>下载论文数据（JSON）</a>，查看 Base 得分、SFT 的 token 数、配对置信区间、评测任务子集和逐层测量结果。</p>
+    <p class="lede">预训练、监督微调以及四个领域的强化学习均使用公开数据集。下表列出了各阶段的 token 分配、训练计划和提示词数量。</p>
+    <div class="stack">
+      <figure class="result">
+        <figcaption>
+          <h3>预训练安排（5.0T token）</h3>
+          <p>我们先在 8K 上下文下用 3.0T token 进行通用预训练，再进行两个阶段的中期训练和一个阶段的退火，每个阶段各用 600B token，逐步增加对代码、数学和推理的侧重。最后用 200B token 将上下文扩展至 32K，其中 100B 来自长文档，另 100B 来自退火阶段的数据回放。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/pretraining_mixture.png?v=20261203c" target="_blank" rel="noopener"><img src="static/images/pretraining_mixture.png?v=20261203c" width="2000" height="1477" loading="lazy"
+             alt="5.0T token 预训练数据的组成。环形图展示网页（28.2%）、代码（20.9%）、推理与问答（18.6%）、合成网页（14.6%）、数学（13.4%）、PDF 与百科（2.3%）及长文档（2.0%）的占比。堆叠条形图展示通用预训练（3,000B）、两次中期训练（各 600B）、退火（600B）和上下文扩展（200B）的数据配比。"></a>
+      </figure>
+      <details class="rl-scores">
+        <summary>查看各阶段预训练计划与 token 预算分配</summary>
+        <p id="pretrain-mix-note">占比按论文表 12 和表 13 中计划分配的 token 数计算。表中括号内的数量以十亿（B）为单位。上下文扩展阶段的一半预算（100B）用于长文档，分别为 olmOCR 16–32K（30B，15%）、olmOCR 32–64K（25B，12.5%）、合成 REX/CWE PDF（15B，7.5%）、网页、代码、推理和数学长文本（25B，12.5%）及 NExtLong（5B，2.5%）。另一半（100B）用于回放退火阶段的数据。</p>
+        <div class="table-wrap" role="region" aria-label="预训练各阶段的数据类别与配比" tabindex="0">
+          <table aria-label="预训练各阶段的数据类别与配比" aria-describedby="pretrain-mix-note">
+            <thead><tr><th scope="col">类别</th><th scope="col">通用预训练（3,000B，8K）</th><th scope="col">中期训练 1（600B，8K）</th><th scope="col">中期训练 2（600B，8K）</th><th scope="col">退火（600B，8K）</th><th scope="col">上下文扩展（200B，32K）</th><th scope="col">5.0T 合计（B）</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">网页</th><td>38.25% (1,147.5)</td><td>13.0% (78)</td><td>19.0% (114)</td><td>10.0% (60)</td><td>5.0% (10)</td><td>1,409.5</td></tr>
+            <tr><th scope="row">合成网页</th><td>22.0% (660.0)</td><td>5.0% (30)</td><td>4.0% (24)</td><td>2.0% (12)</td><td>1.0% (2)</td><td>728.0</td></tr>
+            <tr><th scope="row">PDF 与百科</th><td>—</td><td>6.0% (36)</td><td>7.0% (42)</td><td>5.0% (30)</td><td>2.5% (5)</td><td>113.0</td></tr>
+            <tr><th scope="row">代码</th><td>19.25% (577.5)</td><td>25.0% (150)</td><td>24.0% (144)</td><td>25.0% (150)</td><td>12.5% (25)</td><td>1,046.5</td></tr>
+            <tr><th scope="row">数学</th><td>11.5% (345.0)</td><td>16.0% (96)</td><td>15.0% (90)</td><td>20.0% (120)</td><td>10.0% (20)</td><td>671.0</td></tr>
+            <tr><th scope="row">推理与问答（中期训练起分列合成问答与 SFT 类数据）</th><td>9.0% (270.0)</td><td>7.0% + 28.0% (210)</td><td>7.0% + 24.0% (186)</td><td>8.0% + 30.0% (228)</td><td>4.0% + 15.0% (38)</td><td>932.0</td></tr>
+            <tr><th scope="row">长文档（16K–64K）</th><td>—</td><td>—</td><td>—</td><td>—</td><td>50.0% (100)</td><td>100.0</td></tr>
+            <tr class="total-row"><th scope="row">学习率 / 预热步数</th><td>恒定 5e-4（2,000）</td><td>恒定 5e-4（延续）</td><td>恒定 5e-4（延续）</td><td>5e-4 → 5e-5（延续）</td><td>5e-5 → 1.5e-5（重置后预热 200 步）</td><td>5,000.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-subhead">共享的 3.0T 通用预训练数据来源及占比</p>
+        <div class="table-wrap" role="region" aria-label="通用预训练数据来源及占比" tabindex="0">
+          <table aria-label="通用预训练数据来源及占比">
+            <thead><tr><th scope="col">数据来源</th><th scope="col">可用数据量（十亿 token）</th><th scope="col">通用预训练占比</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Nemotron-CC 高质量网页（v2/v2.1）</th><td>1,243</td><td>23%</td></tr>
+            <tr><th scope="row">Nemotron-CC 中等质量网页（v2/v2.1）</th><td>2,161</td><td>15.25%</td></tr>
+            <tr><th scope="row">Nemotron-CC 合成改写文本</th><td>3,503</td><td>22%</td></tr>
+            <tr><th scope="row">Nemotron-CC Diverse-QA + HQ-DQA</th><td>679</td><td>6.5%</td></tr>
+            <tr><th scope="row">Nemotron Specialized（RQA、STEM-SFT、InfiniByte）</th><td>228</td><td>2.5%</td></tr>
+            <tr><th scope="row">Nemotron 推理数据（Math-v2、Comp.-Prog.、PrismMath）</th><td>102</td><td>0%</td></tr>
+            <tr><th scope="row">Nemotron-CC-Math</th><td>195</td><td>3.5%</td></tr>
+            <tr><th scope="row">MegaMath 网页数据</th><td>231</td><td>4.5%</td></tr>
+            <tr><th scope="row">MegaMath 合成数据</th><td>52</td><td>1%</td></tr>
+            <tr><th scope="row">FineMath-3+ 与 InfiWebMath-3+</th><td>53</td><td>2%</td></tr>
+            <tr><th scope="row">数学教材（Nemotron Specialized）</th><td>24</td><td>0.5%</td></tr>
+            <tr><th scope="row">StarCoder 数据</th><td>228</td><td>5.5%</td></tr>
+            <tr><th scope="row">Nemotron-CC-Code</th><td>410</td><td>7%</td></tr>
+            <tr><th scope="row">Nemotron 合成代码（Code-v2）</th><td>450</td><td>6.5%</td></tr>
+            <tr><th scope="row">代码概念（Nemotron Specialized v1.1）</th><td>9</td><td>0.25%</td></tr>
+            <tr class="total-row"><th scope="row">所列数据源合计</th><td>9,568</td><td>100%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <figure class="result">
+        <figcaption>
+          <h3>监督微调数据配比（624.1B 输入 token）</h3>
+          <p>按来源和类别划分的 38 组数据在去重后、填充前共含 297.5B token。我们先将每段对话的 token 数补齐到 4 的倍数，再将对话打包成 32K 序列，不截断对话。数学、代码、STEM 和推理对话数据各训练 2 轮，直接回答和安全数据各训练 4 轮。总计输入 624.1B token，其中参与损失计算的助手回复占 581.9B token。</p>
+        </figcaption>
+        <a class="chart-card" href="static/images/sft_mixture.png?v=20261203c" target="_blank" rel="noopener"><img src="static/images/sft_mixture.png?v=20261203c" width="2000" height="1123" loading="lazy"
+             alt="监督微调打包后的 624.1B 输入 token 中，数学占 25.9%，STEM 占 23.7%，对话占 21.0%，代码占 20.2%，直接回答占 9.2%，安全数据不足 0.1%。图中还列出了按来源和类别划分的各组 token 数。"></a>
+      </figure>
+      <details class="rl-scores">
+        <summary>查看按来源和类别划分的全部 38 组 SFT 数据</summary>
+        <p id="sft-mix-note">单轮和训练总量两列均计入对齐所需的填充，不含验证集，单位为十亿（B）token。单轮总量由四舍五入后的训练总量和训练轮数估算得出。</p>
+        <div class="table-wrap" role="region" aria-label="按来源划分的 SFT 训练数据" tabindex="0">
+          <table aria-label="按来源划分的 SFT 训练数据" aria-describedby="sft-mix-note">
+            <thead><tr><th scope="col">数据集 / 保留的子集</th><th scope="col">单轮（B）</th><th scope="col">训练轮数</th><th scope="col">训练总量（B）</th></tr></thead>
+            <tbody>
+            <tr class="group-row"><th colspan="4">数学</th></tr>
+            <tr><th scope="row">AM 蒸馏数据集</th><td>4.13</td><td>2</td><td>8.25</td></tr>
+            <tr><th scope="row">Nemotron-Cascade（阶段 1 和 2）</th><td>26.45</td><td>2</td><td>52.90</td></tr>
+            <tr><th scope="row">Nemotron-Cascade-2</th><td>26.53</td><td>2</td><td>53.06</td></tr>
+            <tr><th scope="row">Light-R1-SFTData</th><td>0.46</td><td>2</td><td>0.92</td></tr>
+            <tr><th scope="row">Mixture-of-Thoughts</th><td>0.52</td><td>2</td><td>1.03</td></tr>
+            <tr><th scope="row">Nemotron Post-Training-v1</th><td>9.43</td><td>2</td><td>18.86</td></tr>
+            <tr><th scope="row">UltraData-SFT</th><td>13.38</td><td>2</td><td>26.75</td></tr>
+            <tr class="group-row"><th colspan="4">代码</th></tr>
+            <tr><th scope="row">AM 蒸馏数据集</th><td>5.83</td><td>2</td><td>11.66</td></tr>
+            <tr><th scope="row">Nemotron-Cascade（阶段 1 和 2）</th><td>26.31</td><td>2</td><td>52.61</td></tr>
+            <tr><th scope="row">KodCode-V1-SFT-R1</th><td>1.21</td><td>2</td><td>2.42</td></tr>
+            <tr><th scope="row">Mixture-of-Thoughts</th><td>1.02</td><td>2</td><td>2.03</td></tr>
+            <tr><th scope="row">OpenCodeInstruct（已验证）</th><td>0.68</td><td>2</td><td>1.36</td></tr>
+            <tr><th scope="row">SYNTHETIC-1（已验证）</th><td>2.26</td><td>2</td><td>4.52</td></tr>
+            <tr><th scope="row">SYNTHETIC-2（已验证）</th><td>0.74</td><td>2</td><td>1.48</td></tr>
+            <tr><th scope="row">UltraData-SFT</th><td>24.99</td><td>2</td><td>49.97</td></tr>
+            <tr class="group-row"><th colspan="4">科学与 STEM</th></tr>
+            <tr><th scope="row">AM 蒸馏数据集</th><td>0.96</td><td>2</td><td>1.91</td></tr>
+            <tr><th scope="row">Nemotron-Cascade-2</th><td>5.98</td><td>2</td><td>11.95</td></tr>
+            <tr><th scope="row">MegaScience</th><td>0.91</td><td>2</td><td>1.81</td></tr>
+            <tr><th scope="row">Mixture-of-Thoughts</th><td>0.26</td><td>2</td><td>0.52</td></tr>
+            <tr><th scope="row">OpenScience</th><td>5.25</td><td>2</td><td>10.50</td></tr>
+            <tr><th scope="row">OpenScienceReasoning-2</th><td>8.94</td><td>2</td><td>17.87</td></tr>
+            <tr><th scope="row">Nemotron Post-Training-v1</th><td>43.91</td><td>2</td><td>87.82</td></tr>
+            <tr><th scope="row">Nemotron-Science-v1</th><td>0.66</td><td>2</td><td>1.32</td></tr>
+            <tr><th scope="row">Nemotron-SFT-Science-v2</th><td>3.47</td><td>2</td><td>6.94</td></tr>
+            <tr><th scope="row">UltraData-SFT</th><td>3.58</td><td>2</td><td>7.16</td></tr>
+            <tr class="group-row"><th colspan="4">推理对话</th></tr>
+            <tr><th scope="row">AM 蒸馏数据集</th><td>3.36</td><td>2</td><td>6.72</td></tr>
+            <tr><th scope="row">Nemotron-Cascade（通用与指令遵循）</th><td>5.19</td><td>2</td><td>10.38</td></tr>
+            <tr><th scope="row">Nemotron-Cascade-2（对话）</th><td>39.52</td><td>2</td><td>79.03</td></tr>
+            <tr><th scope="row">Nemotron-Cascade-2（指令遵循）</th><td>0.67</td><td>2</td><td>1.34</td></tr>
+            <tr><th scope="row">Dolci-Think</th><td>8.74</td><td>2</td><td>17.48</td></tr>
+            <tr><th scope="row">Nemotron Post-Training-v2</th><td>1.54</td><td>2</td><td>3.08</td></tr>
+            <tr><th scope="row">smoltalk2</th><td>1.20</td><td>2</td><td>2.39</td></tr>
+            <tr><th scope="row">UltraData-SFT（指令遵循）</th><td>0.27</td><td>2</td><td>0.54</td></tr>
+            <tr><th scope="row">ZGCM SFT</th><td>4.96</td><td>2</td><td>9.91</td></tr>
+            <tr class="group-row"><th colspan="4">直接回答</th></tr>
+            <tr><th scope="row">Dolci-Instruct</th><td>1.06</td><td>4</td><td>4.23</td></tr>
+            <tr><th scope="row">smoltalk2</th><td>1.37</td><td>4</td><td>5.48</td></tr>
+            <tr><th scope="row">UltraData-SFT</th><td>11.97</td><td>4</td><td>47.88</td></tr>
+            <tr class="group-row"><th colspan="4">安全</th></tr>
+            <tr><th scope="row">Nemotron-Cascade-2（安全）</th><td>&lt;0.01</td><td>4</td><td>0.01</td></tr>
+            <tr class="total-row"><th scope="row">合计（38 组）</th><td>≈297.65（对齐后）</td><td>2 或 4</td><td>624.1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="result">
+        <h3>强化学习数据与多教师蒸馏</h3>
+        <p>我们从 Accordion-v1.1-Instruct 出发，用 GRPO/DAPO 在全部五档预算上训练了四个领域的专家模型，分别面向数学（含 STEM）、代码、指令遵循和人类偏好。随后按参数组进行任务向量加权合并。数学的权重为 1.0，代码和人类偏好各为 0.5。指令遵循的权重为 0.5，注意力、共享专家、门控和归一化参数除外。最后按预算匹配教师与学生，进行 10 步多教师在线策略蒸馏，共使用 4,480 条提示词，每条生成 8 个回答。</p>
+      </div>
+      <div class="table-wrap">
+        <table class="models" aria-label="RL 专家训练数据池与 MOPD 均衡采样">
+          <thead><tr><th scope="col">领域</th><th scope="col" class="num">专家数据池（提示词数）</th><th scope="col" class="num">MOPD 采样（提示词数）</th><th scope="col" class="num">MOPD 占比</th></tr></thead>
+          <tbody>
+            <tr><td>数学（含 STEM）</td><td class="num">367,188</td><td class="num">11,200</td><td class="num">1/4</td></tr>
+            <tr><td>指令遵循</td><td class="num">105,612</td><td class="num">11,200</td><td class="num">1/4</td></tr>
+            <tr><td>人类偏好</td><td class="num">30,429</td><td class="num">11,200</td><td class="num">1/4</td></tr>
+            <tr><td>代码</td><td class="num">22,657</td><td class="num">11,200</td><td class="num">1/4</td></tr>
+            <tr class="total-row"><td>合计</td><td class="num">525,886</td><td class="num">44,800</td><td class="num">1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="rl-scores">
+        <summary>查看按难度和验证器结果筛选前的公开 RL 数据集</summary>
+        <p id="rl-src-note">以下公开提示词已完成去重和基于 13-gram 的数据去污染，尚未按难度和代码验证器结果筛选。</p>
+        <div class="table-wrap" role="region" aria-label="公开 RL 数据集" tabindex="0">
+          <table aria-label="公开 RL 数据集" aria-describedby="rl-src-note">
+            <thead><tr><th scope="col">公开数据集 / 子集</th><th scope="col">提示词数</th></tr></thead>
+            <tbody>
+            <tr class="group-row"><th colspan="2">指令遵循（245,075）</th></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-RL-Instruction-Following" target="_blank" rel="noopener">Nemotron-Cascade-RL-Instruction-Following</a></th><td>98,092</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-instruction_following" target="_blank" rel="noopener">Nemotron-RL-instruction_following</a></th><td>45,079</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-instruction_following-structured_outputs" target="_blank" rel="noopener">Nemotron-RL 指令遵循（结构化输出）</a></th><td>9,437</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/allenai/IF_multi_constraints_upto5" target="_blank" rel="noopener">IF_multi_constraints_upto5</a></th><td>92,467</td></tr>
+            <tr class="group-row"><th colspan="2">数学（360,365）</th></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-math-OpenMathReasoning" target="_blank" rel="noopener">Nemotron-RL-math-OpenMathReasoning</a></th><td>81,277</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/open-r1/OpenR1-Math-220k" target="_blank" rel="noopener">OpenR1-Math-220k</a></th><td>59,703</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/AceReason-Math" target="_blank" rel="noopener">AceReason-Math</a></th><td>46,280</td></tr>
+            <tr><th scope="row">Nemotron-Math-v2（AoPS 子集）</th><td>17,479</td></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-Cascade-RL-Math" target="_blank" rel="noopener">Nemotron-Cascade-RL-Math</a></th><td>2,417</td></tr>
+            <tr><th scope="row">DeepMath-103K</th><td>92,222</td></tr>
+            <tr><th scope="row">WebInstruct（数学）</th><td>50,099</td></tr>
+            <tr><th scope="row">INTELLECT-3（数学）</th><td>10,888</td></tr>
+            <tr class="group-row"><th colspan="2">STEM（137,434，与数学数据合并）</th></tr>
+            <tr><th scope="row">WebInstruct（STEM）</th><td>106,304</td></tr>
+            <tr><th scope="row">INTELLECT-3（STEM）</th><td>21,067</td></tr>
+            <tr><th scope="row">Nemotron-Cascade STEM 选择题</th><td>10,063</td></tr>
+            <tr class="group-row"><th colspan="2">代码（24,454，最终的 22,657 条数据还包含筛选后的 KodCode）</th></tr>
+            <tr><th scope="row"><a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-coding-competitive_coding" target="_blank" rel="noopener">Nemotron-RL-coding-competitive_coding（编程竞赛题）</a></th><td>14,155</td></tr>
+            <tr><th scope="row">Nemotron-RL-coding-competitive_coding（OpenCodeReasoning-25k 子集）</th><td>7,849</td></tr>
+            <tr><th scope="row">DeepCoder</th><td>2,450</td></tr>
+            <tr class="group-row"><th colspan="2">人类偏好（30,429）</th></tr>
+            <tr><th scope="row">HelpSteer3</th><td>17,480</td></tr>
+            <tr><th scope="row">WildGuardMix</th><td>6,671</td></tr>
+            <tr><th scope="row">HelpSteer2</th><td>6,278</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-models" id="models">
+  <div class="wrap">
+    <h2 id="h-models">模型与代码</h2>
+    <p class="lede">v1.1 的三个检查点均采用 Accordion-6B-A0.5B 架构，支持相同的五档推理预算和 32K 上下文窗口。推理和评测代码（含 vLLM 插件）见 <a href="https://github.com/btzyd/Accordion-Loop">Accordion-Loop</a>。</p>
+
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h3>Accordion-6B-A0.5B 架构</h3>
+        <dl class="spec-list">
+          <dt>参数量</dt><dd>共 6.03B，主干激活 0.54B（含输出头为 0.74B）</dd>
+          <dt>主干网络</dt><dd>24 层，隐藏维度 1536，GQA 采用 12 个查询头和 4 个键值头，每头 128 维</dd>
+          <dt>MoE 路由</dt><dd>128 个路由专家，激活其中 8 个，另有 1 个共享专家（FFN 维度 384）</dd>
+          <dt>循环窗口</dt><dd>第 7–18 层，第二次执行采用零初始化的 tanh 门控</dd>
+          <dt>上下文与词表</dt><dd>32,768 个 token（RoPE 500k），词表大小 128,000</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h3>一个检查点，五档推理预算</h3>
+        <dl class="spec-list">
+          <dt>Low (<code>k=0</code>)</dt><dd>等效 24 层 · 1.08 GFLOPs/tok · 48&nbsp;KiB/tok&nbsp;KV</dd>
+          <dt>Medium (<code>k=3</code>)</dt><dd>等效 27 层 · 1.21 GFLOPs/tok · 54&nbsp;KiB/tok&nbsp;KV</dd>
+          <dt>High (<code>k=6</code>)</dt><dd>等效 30 层 · 1.34 GFLOPs/tok · 60&nbsp;KiB/tok&nbsp;KV</dd>
+          <dt>XHigh (<code>k=9</code>)</dt><dd>等效 33 层 · 1.48 GFLOPs/tok · 66&nbsp;KiB/tok&nbsp;KV</dd>
+          <dt>Ultra (<code>k=12</code>)</dt><dd>等效 36 层 · 1.61 GFLOPs/tok · 72&nbsp;KiB/tok&nbsp;KV</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="models checkpoints">
+        <thead><tr><th scope="col">模型</th><th scope="col">训练阶段</th><th scope="col">上下文</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-Base">Accordion-v1.1-Base</a></td><td>通用预训练、中期训练、退火和上下文扩展共使用 5.0T token</td><td>32K</td></tr>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-Instruct">Accordion-v1.1-Instruct</a></td><td>在 Base 上进行监督微调，填充和重复采样前共 297.5B token</td><td>32K</td></tr>
+          <tr><td><a href="https://huggingface.co/btzyd/Accordion-v1.1-RL">Accordion-v1.1-RL</a></td><td>从 Instruct 训练四个 RL 专家模型，再合并参数并进行多教师蒸馏</td><td>32K</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="snippet-label">如果延迟或显存预算紧张，可选 <strong>Low 或 Medium</strong>（<code>k=0/3</code>）。<strong>High</strong>（<code>k=6</code>）的 KV 缓存比 Low 多占用 25% 的显存，可获得 Base 模型全部得分增幅的 87%。对于 RL 模型，<strong>XHigh</strong>（<code>k=9</code>）与 <strong>Ultra</strong>（<code>k=12</code>）在 17 项任务上的平均分非常接近，分别为 75.25 和 75.27。XHigh 在 LiveCodeBench 和 MATH500 上表现最好，Ultra 在 AIME 2024 和 2025 上得分最高。</p>
+    <p class="snippet-label">使用 vLLM 部署 v1.1 RL 模型时，可将 <span class="math">LOOPMOE_K</span> 设为 0、3、6、9 或 12 来指定推理预算。以下命令使用最高档。</p>
+<pre class="snippet"><code>pip install vllm==0.24.0 "git+https://github.com/btzyd/Accordion-Loop#subdirectory=vllm_plugin"
+LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bfloat16 --max-model-len 32768</code></pre>
+  </div>
+</section>
+
+<section aria-labelledby="h-bib" id="bibtex">
+  <div class="wrap">
+    <h2 id="h-bib">引用（BibTeX）</h2>
+    <div class="bib">
+      <button type="button" id="copy-bib" data-copied="已复制" aria-live="polite">复制</button>
+<pre id="bib-text" lang="en"><code>@misc{zhang2026accordionelasticdepthinferencefixedprefix,
+      title={Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping},
+      author={Yudong Zhang and Wei Ding and Kaili Zheng and Yuchen Ding and Zhenyu Zhang},
+      year={2026},
+      eprint={2610.32492},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2610.32492},
+}</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>手风琴图标改自 Twitter, Inc. 及贡献者创作的 <a href="https://github.com/twitter/twemoji">Twemoji</a>，沿用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可，配色已调整。</p>
+  </div>
+</footer>
+<script src="static/js/main.js?v=20261218b"></script>
+</body>
+</html>

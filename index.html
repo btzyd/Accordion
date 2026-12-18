@@ -8,11 +8,16 @@
   <meta property="og:title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
   <meta property="og:description" content="One checkpoint, five inference depths. Accordion v1.1 offers multiple points on the performance–compute Pareto frontier for both Base and RL models.">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:url" content="https://btzyd.github.io/Accordion/">
   <meta property="og:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://btzyd.github.io/Accordion/static/images/teaser.png?v=f1f3ef66">
   <link rel="canonical" href="https://btzyd.github.io/Accordion/">
+  <link rel="alternate" hreflang="en" href="https://btzyd.github.io/Accordion/">
+  <link rel="alternate" hreflang="zh-CN" href="https://btzyd.github.io/Accordion/zh.html">
+  <link rel="alternate" hreflang="x-default" href="https://btzyd.github.io/Accordion/">
   <!-- Google Scholar indexing -->
   <meta name="citation_title" content="Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping">
   <meta name="citation_author" content="Zhang, Yudong">
@@ -27,13 +32,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/style.css?v=20261218a">
+  <link rel="stylesheet" href="static/css/style.css?v=20261218b">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="hero">
   <div class="wrap">
+    <nav class="language-switch" aria-label="Language">
+      <span lang="en" aria-current="page">English</span>
+      <a lang="zh-CN" hreflang="zh-CN" href="zh.html">中文</a>
+    </nav>
     <img class="logo" src="static/images/accordion.svg" alt="" width="72" height="72">
     <h1><span class="name">Accordion</span>
       <span class="subtitle">Elastic-Depth Inference via Fixed-Prefix Layer Looping</span></h1>
@@ -623,7 +632,7 @@ LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bflo
   <div class="wrap">
     <h2 id="h-bib">BibTeX</h2>
     <div class="bib">
-      <button type="button" id="copy-bib">Copy</button>
+      <button type="button" id="copy-bib" data-copied="Copied" aria-live="polite">Copy</button>
 <pre id="bib-text"><code>@misc{zhang2026accordionelasticdepthinferencefixedprefix,
       title={Accordion: Elastic-Depth Inference via Fixed-Prefix Layer Looping},
       author={Yudong Zhang and Wei Ding and Kaili Zheng and Yuchen Ding and Zhenyu Zhang},
@@ -643,6 +652,6 @@ LOOPMOE_K=12 vllm serve btzyd/Accordion-v1.1-RL --trust-remote-code --dtype bflo
     <p>The accordion icon is adapted from <a href="https://github.com/twitter/twemoji">Twemoji</a> by Twitter, Inc. and contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (recolored).</p>
   </div>
 </footer>
-<script src="static/js/main.js"></script>
+<script src="static/js/main.js?v=20261218b"></script>
 </body>
 </html>

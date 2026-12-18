@@ -52,7 +52,22 @@ h2 {
 p { margin: 0 0 16px; }
 
 /* ---------- Hero ---------- */
-.hero { padding: 64px 0 24px; text-align: center; }
+.hero { padding: 18px 0 24px; text-align: center; }
+.language-switch {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 6px auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.language-switch > * { padding: 6px 14px; border-radius: 999px; }
+.language-switch [aria-current] { background: var(--accent); color: #fff; }
+.language-switch a:hover { background: var(--tint-soft); text-decoration: none; }
+.language-switch a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
 .hero .logo { width: 72px; height: 72px; margin: 0 auto 12px; }
 .hero h1 {
   font-size: clamp(2.1rem, 5vw, 3.2rem);
@@ -140,6 +155,12 @@ figure.narrow img { max-width: 860px; margin: 0 auto; }
 
 .abstract { text-align: justify; hyphens: auto; }
 
+body:lang(zh) {
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+main:lang(zh) p { line-height: 1.8; }
+.hero:lang(zh) .subtitle { letter-spacing: normal; line-height: 1.4; }
+
 code, .math { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 0.88em; }
 
 /* ---------- BibTeX ---------- */
@@ -167,7 +188,9 @@ footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.85rem; border-t
   body { font-size: 16px; }
   .wrap { padding: 0 16px; }
   section { padding: 24px 0; }
-  .hero { padding-top: 44px; }
+  .hero { padding-top: 10px; }
+  .hero:lang(zh) .subtitle { font-size: min(1.15rem, 5.5vw); }
+  .links:lang(zh) .btn { padding-inline: 14px; }
   .authors span { margin: 0 6px; }
   figure.card, .chart-card { padding: 10px; }
   .abstract { text-align: left; }
